@@ -24,6 +24,7 @@ const buildReport=(()=>{
   water:{name:"Água",key:"level",levels:["pouca","normal","muita"],unseen:"não vi",bar:{pouca:1,normal:2,muita:3,menos:1,mais:3,"muito mais":3}},
   urine:{name:"Urina",key:"level",levels:["pouca","normal","muita"],unseen:"não sei",bar:{pouca:1,normal:2,muita:3}},
   mood:{name:"Humor",key:"mood",levels:["bem-disposto","normal","apático","estranho"],letter:{"bem-disposto":"B",normal:"N","apático":"A",estranho:"E"}}};
+ const PLAY=[["correr","C"],["fazer patinhas","P"],["arranhar","A"]];
  const waterTxt=d=>[{menos:"menos que o habitual",mais:"mais que o habitual","muito mais":"muito mais que o habitual"}[d.level]||d.level,d.ml!=null?num(d.ml)+" ml":""].filter(Boolean).join(", ");
  const urineTxt=d=>[d.level,d.count!=null?d.count+" torrões":"",d.size].filter(Boolean).join(", ");
  const valueTxt=r=>r.type==="meal"?r.d.appetite:r.type==="mood"?r.d.mood:r.type==="water"?waterTxt(r.d):urineTxt(r.d);
@@ -108,10 +109,13 @@ const buildReport=(()=>{
    return parts.length?`${parts.join(" · ")} (${seen} de ${set.length} dias)`:"sem registo"};
   for(const type of["meal","water","urine","mood"])
    pair(SCALE[type].name,recent?`Antes: ${dist(type,before)}\nÚltimos 7 dias: ${dist(type,recent)}`:dist(type,days));
+  const played=set=>{const l=set.flatMap(d=>of(d,"play")),parts=PLAY.map(([k])=>[k,l.filter(r=>r.d.acts.includes(k)).length]).filter(([,n])=>n).map(([k,n])=>`${k} ${n}`);
+   return parts.length?`${parts.join(" · ")} (${set.filter(d=>of(d,"play").length).length} de ${set.length} dias)`:"sem registo"};
+  pair("Brincadeiras",recent?`Antes: ${played(before)}\nÚltimos 7 dias: ${played(recent)}`:played(days));
   font(8,false,MUT);text("Contagem de registos. Água e urina são observações numa casa com 4 gatos, não são medições.",M,y+1);y+=7;
 
   /* ---------- grelha diária alinhada por datas ---------- */
-  const GRID=[["Insulina manhã","am"],["Insulina noite","pm"],["Apetite","meal"],["Água","water"],["Urina","urine"],["Humor","mood"],["Ocorrências","event"]];
+  const GRID=[["Insulina manhã","am"],["Insulina noite","pm"],["Apetite","meal"],["Água","water"],["Urina","urine"],["Humor","mood"],["Brincadeiras","play"],["Ocorrências","event"]];
   const LAB=27,RH=6.4,PER=31,gridH=GRID.length*RH+9;
   title("Dia a dia",gridH+20);
   const cross=(x,yy)=>{stroke(INK,.6);doc.line(x-1.4,yy-1.4,x+1.4,yy+1.4);doc.line(x-1.4,yy+1.4,x+1.4,yy-1.4)};
@@ -124,6 +128,8 @@ const buildReport=(()=>{
    if(key==="am"||key==="pm"){const r=inj(d,key);if(!r)return isDue(d,key)?none(x,yy):null;return r.d.status==="dada"?dot(x,yy):r.d.status==="falhada"?cross(x,yy):mark(x,yy,"?",true)}
    if(key==="event"){const l=of(d,"event");if(!l.length)return;const h=l.some(r=>r.d.kind==="hypo");
     if(h){stroke(INK,.5);doc.rect(x-2,yy-2.1,4,4.2)}return mark(x,yy,h?"H":l.some(r=>r.d.kind==="vomit")?"V":l.some(r=>r.d.kind==="diarrhea")?"D":"n",true)}
+   if(key==="play"){const l=of(d,"play");if(!l.length)return none(x,yy);
+    font(5.5,true);return text(PLAY.filter(([k])=>l.some(r=>r.d.acts.includes(k))).map(([,c])=>c).join(""),x,yy+1,{align:"center"})}
    const s=SCALE[key],r=lastOf(d,key);if(!r)return none(x,yy);const v=r.d[s.key];
    if(s.letter)return mark(x,yy,s.letter[v]||"?",v!=="normal");
    if(v===s.unseen)return mark(x,yy,"?",false);
@@ -142,7 +148,7 @@ const buildReport=(()=>{
    stroke(LINE,.15);for(let i=0;i<=block.length;i++)doc.line(M+LAB+cw*i,y,M+LAB+cw*i,y+GRID.length*RH);
    y+=GRID.length*RH+4}
   /* legenda */
-  need(18);
+  need(23);
   let x=M;const key=(draw,label,w,gap=5)=>{draw(x+2,y);font(7.5,false,MUT);text(label,x+gap,y+1.2);x+=w};
   const line=()=>{x=M;y+=5.4};
   key(dot,"dose dada",24);key(cross,"injeção não dada",30);key((a,b)=>mark(a,b,"?",true),"incerta, não vi ou não sei",45);key(none,"sem registo",25);
@@ -151,6 +157,7 @@ const buildReport=(()=>{
   key((a,b)=>bars(a,b,0),"não comeu",26);key(()=>{},"círculo: só medida",30,0);
   line();font(7.5,false,MUT);text("Humor: B bem-disposto, N normal, A apático, E estranho.",M,y+1.2);
   y+=4.2;text("Ocorrências: H hipoglicemia, V vómito, D diarreia, n nota. Várias entradas no mesmo dia: mostra a última.",M,y+1.2);
+  y+=4.2;text("Brincadeiras: C correr, P fazer patinhas, A arranhar (junta todas as do dia).",M,y+1.2);
   y+=8;
 
   /* ---------- gráficos (só com 2 ou mais valores) ---------- */
@@ -172,7 +179,7 @@ const buildReport=(()=>{
   chart("Glicemia","mg/dl",glucose,100,25);
 
   /* ---------- registo diário ---------- */
-  const COLS=[["Data",20],["Manhã",23],["Noite",23],["Apetite",27],["Água",24],["Urina",28],["Humor",25],["Peso",12]];
+  const COLS=[["Data",18],["Manhã",21],["Noite",21],["Apetite",22],["Água",21],["Urina",24],["Humor",22],["Brincadeiras",23],["Peso",10]];
   const colX=COLS.reduce((a,[,w])=>[...a,a[a.length-1]+w],[M]);
   const header=()=>{fill([30,30,34]);doc.rect(M,y,CW,6,"F");font(8,true,[255,255,255]);COLS.forEach(([n],i)=>text(n,colX[i]+1.5,y+4.1));y+=6};
   title("Registo diário",30);header();
@@ -180,7 +187,7 @@ const buildReport=(()=>{
   days.forEach((d,n)=>{
    const many=type=>{const l=of(d,type);return l.length?l.map(valueTxt).join("; "):"sem registo"};
    const w=lastOf(d,"weight");
-   const cells=[`${wd(d.t)} ${dmy(d.t)}`,injTxt(d,"am"),injTxt(d,"pm"),many("meal"),many("water"),many("urine"),many("mood"),w?num(w.d.kg):""];
+   const cells=[`${wd(d.t)} ${dmy(d.t)}`,injTxt(d,"am"),injTxt(d,"pm"),many("meal"),many("water"),many("urine"),many("mood"),of(d,"play").length?PLAY.map(([k])=>k).filter(k=>of(d,"play").some(r=>r.d.acts.includes(k))).join(", "):"sem registo",w?num(w.d.kg):""];
    font(8);const wrapped=cells.map((c,i)=>wrap(c,COLS[i][1]-2.5));
    const notes=[];
    for(const r of d.rows){
@@ -188,7 +195,7 @@ const buildReport=(()=>{
     if(r.type==="event")t=[EVN[r.d.kind],(r.d.signs||[]).join(", ").toLowerCase(),r.d.done?"feito: "+r.d.done:"",r.note].filter(Boolean).join("; ");
     else if(r.type==="glucose")t=[`Glicemia ${num(r.d.mgdl)} mg/dl`,r.d.device,r.note].filter(Boolean).join("; ");
     else if(r.type==="ketones")t=[`Cetonas: ${r.d.value}`,r.note].filter(Boolean).join("; ");
-    else if(r.note){const what={inj:"Injeção",meal:"Refeição",mood:"Humor",water:"Água",urine:"Urina",weight:"Peso",note:"Nota",photo:null}[r.type];if(what)t=`${what}: ${r.note}`}
+    else if(r.note){const what={inj:"Injeção",meal:"Refeição",mood:"Humor",play:"Brincadeiras",water:"Água",urine:"Urina",weight:"Peso",note:"Nota",photo:null}[r.type];if(what)t=`${what}: ${r.note}`}
     if(t)notes.push(...wrap(`${hm(r.ts)}  ${t.replace(/\n/g," ")}${names[r.by]?` (${names[r.by]})`:""}`,CW-25))}
    const rowH=Math.max(...wrapped.map(l=>l.length))*3.6+2.4;
    const h=rowH+(notes.length?notes.length*3.5+1.2:0);
@@ -201,7 +208,7 @@ const buildReport=(()=>{
    stroke(LINE,.15);doc.line(M,y,W-M,y)});
 
   /* ---------- fotos ---------- */
-  const TYPE={meal:"Refeição",water:"Água",urine:"Urina",weight:"Peso",inj:"Injeção",mood:"Humor",event:"Ocorrência",note:"Nota",glucose:"Glicemia",ketones:"Cetonas"};
+  const TYPE={meal:"Refeição",water:"Água",urine:"Urina",weight:"Peso",inj:"Injeção",mood:"Humor",play:"Brincadeiras",event:"Ocorrência",note:"Nota",glucose:"Glicemia",ketones:"Cetonas"};
   const pics=rows.flatMap(r=>(r.photos||[]).map(id=>({id,r})));
   return(async()=>{
    const shown=pics.slice(-24),loaded=[];

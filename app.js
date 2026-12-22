@@ -12,15 +12,16 @@ const fmt=n=>String(n).replace(".",",");
 const DEF={insulin:"Lantus (glargina)",conc:"100",syringe:"U-100",units:2,am:"08:00",pm:"20:00",confirmed:false,vet:"",vetPhone:"",syrup:"",opened:""};
 let cfg={...DEF},logs=[],me=null,names={},cfgReady=false,logsReady=false,histDays=14;
 
-const TYPES={inj:"Injeção",meal:"Refeição",mood:"Humor",water:"Água",urine:"Urina",weight:"Peso",event:"Ocorrência",glucose:"Glicemia",ketones:"Cetonas",note:"Nota",photo:"Foto"};
+const TYPES={inj:"Injeção",meal:"Refeição",mood:"Humor",play:"Brincadeiras",water:"Água",urine:"Urina",weight:"Peso",event:"Ocorrência",glucose:"Glicemia",ketones:"Cetonas",note:"Nota",photo:"Foto"};
 const EV={hypo:"Sinais de hipoglicemia",vomit:"Vómito",diarrhea:"Diarreia",other:"Outra"};
 const HYPO=["Apatia","Sonolência","Comportamento estranho","Anda descoordenado","Fraqueza","Tremores","Convulsões"];
-const CATS=["Comida","Água","Areia","Peso na balança","Seringa","Comportamento","Outra"];
+const CATS=["Comida","Água","Areia","Peso na balança","Seringa","Comportamento","Brincadeiras","Outra"];
 const slotName=s=>s==="am"?"manhã":"noite";
-const ICONS={home:'<path d="M3 11.5 12 4l9 7.5M5.5 10v10h13V10"/>',list:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',doc:'<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/>',gear:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',inj:'<path d="m14 4 6 6M17 7l-9.500 9.500-3 .500.500-3L14.500 4.500M9 12l3 3M4.500 19.500 3 21"/>',meal:'<path d="M3 11h18c0 5-4 8-9 8s-9-3-9-8ZM8 7c0-1.500 1-1.500 1-3M13 7c0-1.500 1-1.500 1-3"/>',mood:'<circle cx="12" cy="12" r="9"/><path d="M8.500 14.500c1 1.200 2.200 1.700 3.500 1.700s2.500-.500 3.500-1.700M9 9.500h.01M15 9.500h.01"/>',water:'<path d="M12 3s6 6.500 6 11a6 6 0 0 1-12 0c0-4.500 6-11 6-11Z"/>',urine:'<path d="M4 9h16l-1.500 10h-13zM4 9l2-4h12l2 4M9 14h.01M13 15.500h.01M15 13h.01"/>',weight:'<path d="M5 8h14l2 12H3z"/><circle cx="12" cy="6" r="2.500"/>',alert:'<path d="M12 4 2.500 20h19zM12 10v4M12 17h.01"/>',lab:'<path d="M10 3h4M11 3v6l-6 10a1.500 1.500 0 0 0 1.300 2h11.400a1.500 1.500 0 0 0 1.300-2L13 9V3M8 15h8"/>',note:'<path d="M5 4h14v16H5zM9 9h6M9 13h6"/>',plus:'<path d="M12 5v14M5 12h14"/>',chev:'<path d="m9 5 7 7-7 7"/>'};
+const PLAY=["correr","fazer patinhas","arranhar"];
+const ICONS={play:'<circle cx="11" cy="11" r="8"/><path d="M4 8c5 0 11 5 12 11M7 4.500c5 1 10 6 11.500 11M3.500 13c3 0 6 2.500 7 6M19 17c1 2 0 3.500 2 4"/>',home:'<path d="M3 11.5 12 4l9 7.5M5.5 10v10h13V10"/>',list:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',doc:'<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/>',gear:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',inj:'<path d="m14 4 6 6M17 7l-9.500 9.500-3 .500.500-3L14.500 4.500M9 12l3 3M4.500 19.500 3 21"/>',meal:'<path d="M3 11h18c0 5-4 8-9 8s-9-3-9-8ZM8 7c0-1.500 1-1.500 1-3M13 7c0-1.500 1-1.500 1-3"/>',mood:'<circle cx="12" cy="12" r="9"/><path d="M8.500 14.500c1 1.200 2.200 1.700 3.500 1.700s2.500-.500 3.500-1.700M9 9.500h.01M15 9.500h.01"/>',water:'<path d="M12 3s6 6.500 6 11a6 6 0 0 1-12 0c0-4.500 6-11 6-11Z"/>',urine:'<path d="M4 9h16l-1.500 10h-13zM4 9l2-4h12l2 4M9 14h.01M13 15.500h.01M15 13h.01"/>',weight:'<path d="M5 8h14l2 12H3z"/><circle cx="12" cy="6" r="2.500"/>',alert:'<path d="M12 4 2.500 20h19zM12 10v4M12 17h.01"/>',lab:'<path d="M10 3h4M11 3v6l-6 10a1.500 1.500 0 0 0 1.300 2h11.400a1.500 1.500 0 0 0 1.300-2L13 9V3M8 15h8"/>',note:'<path d="M5 4h14v16H5zM9 9h6M9 13h6"/>',plus:'<path d="M12 5v14M5 12h14"/>',chev:'<path d="m9 5 7 7-7 7"/>'};
 function icon(n,cls){const s=document.createElementNS("http://www.w3.org/2000/svg","svg");s.setAttribute("class","i "+(cls||""));s.setAttribute("viewBox","0 0 24 24");s.setAttribute("aria-hidden","true");s.innerHTML=ICONS[n];return s}
-const ICON_OF={inj:"inj",meal:"meal",mood:"mood",water:"water",urine:"urine",weight:"weight",event:"alert",glucose:"lab",ketones:"lab",note:"note",photo:"camera"};
-const CAT_OF={Comida:"meal","Água":"water",Areia:"urine","Peso na balança":"weight",Seringa:"inj",Comportamento:"mood"};
+const ICON_OF={inj:"inj",meal:"meal",mood:"mood",play:"play",water:"water",urine:"urine",weight:"weight",event:"alert",glucose:"lab",ketones:"lab",note:"note",photo:"camera"};
+const CAT_OF={Comida:"meal","Água":"water",Areia:"urine","Peso na balança":"weight",Seringa:"inj",Comportamento:"mood",Brincadeiras:"play"};
 document.querySelectorAll("[data-i]").forEach(e=>e.append(icon(e.dataset.i)));
 
 /* água e urina são observações (casa com 4 gatos); ml e torrões são opcionais ou de registos antigos */
@@ -35,6 +36,7 @@ function describe(r){const d=r.d||{};switch(r.type){
  case"inj":return `Injeção da ${slotName(r.slot)}: ${stName(d.status)}${d.status!=="falhada"&&d.units!=null?", "+fmt(d.units)+" U ("+fmt(+(d.units/(+d.conc||100)).toFixed(3))+" ml)":""}`;
  case"meal":return "Apetite: "+d.appetite;
  case"mood":return "Humor: "+d.mood;
+ case"play":return "Brincadeiras: "+d.acts.join(", ");
  case"water":return "Água: "+waterTxt(d);
  case"urine":return "Urina: "+urineTxt(d);
  case"weight":return `Peso: ${fmt(d.kg)} kg`;
@@ -83,9 +85,10 @@ function renderInj(now,cur){
 function renderCare(now){
  const today=dkey(now),todays=t=>logs.filter(r=>r.type===t&&dkey(r.ts)===today);
  const multi=(t,label)=>{const l=todays(t);const v=l[0]&&(t==="meal"?l[0].d.appetite:l[0].d.mood);return item(t,label,l.length?`${v} às ${hm(l[0].ts)}${l.length>1?` · ${l.length} registos`:""}`:"Por registar",()=>openForm(t),l.length?"":"off","plus")};
+ const plays=todays("play"),played=item("play","Brincadeiras",plays.length?`${PLAY.filter(a=>plays.some(r=>r.d.acts.includes(a))).join(", ")}${plays.length>1?` · ${plays.length} registos`:""}`:"Por registar",()=>openForm("play"),plays.length?"":"off","plus");
  const once=(t,label,txt)=>{const r=todays(t)[0];return item(t,label,r?txt(r.d):"Por registar",()=>openForm(t,r),r?"":"off",r?"chev":"plus")};
  const w=logs.find(r=>r.type==="weight"),wOld=w&&now-w.ts>=7*864e5;
- const main=el("div",{class:"list"},multi("meal","Apetite"),multi("mood","Humor"),once("water","Água",waterTxt),once("urine","Urina",urineTxt),
+ const main=el("div",{class:"list"},multi("meal","Apetite"),multi("mood","Humor"),played,once("water","Água",waterTxt),once("urine","Urina",urineTxt),
   item("weight","Peso",w?`${fmt(w.d.kg)} kg · ${dkey(w.ts)===today?"hoje":dmy(w.ts)}${wOld?" · pesar esta semana":""}`:"Por registar",()=>openForm("weight",w&&dkey(w.ts)===today?w:undefined),w&&!wOld?"":wOld?"warn":"off",w&&dkey(w.ts)===today?"chev":"plus"));
  const other=el("div",{class:"list"},item("alert","Ocorrência ou nota","Hipoglicemia, vómito, diarreia, nota",()=>openForm("event"),"warn","plus"),item("lab","Análises","Glicemia ou cetonas, se o vet pedir",()=>openForm("glucose"),"off","plus"));
  const extra=logs.filter(r=>dkey(r.ts)===today&&["event","glucose","ketones","note"].includes(r.type)).map(r=>({r,ph:[]}));
@@ -117,7 +120,7 @@ function period(){const n=+$("days").value,s=new Date();s.setHours(0,0,0,0);s.se
 function series(rows,type,key){return rows.filter(r=>r.type===type).map(r=>({t:r.ts,v:r.d[key]})).filter(p=>p.v!=null)}
 function stats(p){const c=(f)=>p.rows.filter(f).length,w=series(p.rows,"weight","kg");
  const obs=(t,levels)=>levels.map(k=>[k,c(r=>r.type===t&&r.d.level===k)]).filter(([,q])=>q).map(([k,q])=>`${k}: ${q}`).join(" · ")||"sem registos";
- return[["Injeções dadas",c(r=>r.type==="inj"&&r.d.status==="dada")],["Injeções não dadas",c(r=>r.type==="inj"&&r.d.status==="falhada")],["Injeções incertas",c(r=>r.type==="inj"&&r.d.status==="incerta")],["Episódios de hipoglicemia",c(r=>r.type==="event"&&r.d.kind==="hypo")],["Vómitos",c(r=>r.type==="event"&&r.d.kind==="vomit")],["Diarreia",c(r=>r.type==="event"&&r.d.kind==="diarrhea")],["Peso (primeiro → último)",w.length?`${fmt(w[0].v)} → ${fmt(w[w.length-1].v)} kg`:"sem registos"],["Água (observações)",obs("water",WATER)],["Urina (observações)",obs("urine",URINE)]]}
+ return[["Injeções dadas",c(r=>r.type==="inj"&&r.d.status==="dada")],["Injeções não dadas",c(r=>r.type==="inj"&&r.d.status==="falhada")],["Injeções incertas",c(r=>r.type==="inj"&&r.d.status==="incerta")],["Episódios de hipoglicemia",c(r=>r.type==="event"&&r.d.kind==="hypo")],["Vómitos",c(r=>r.type==="event"&&r.d.kind==="vomit")],["Diarreia",c(r=>r.type==="event"&&r.d.kind==="diarrhea")],["Peso (primeiro → último)",w.length?`${fmt(w[0].v)} → ${fmt(w[w.length-1].v)} kg`:"sem registos"],["Água (observações)",obs("water",WATER)],["Urina (observações)",obs("urine",URINE)],["Brincadeiras",PLAY.map(k=>[k,c(r=>r.type==="play"&&r.d.acts.includes(k))]).filter(([,q])=>q).map(([k,q])=>`${k}: ${q}`).join(" · ")||"sem registos"]]}
 function chart(title,pts){if(pts.length<2)return null;const NS="http://www.w3.org/2000/svg",s=(n,a,t)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;return e};
  const W=320,H=130,vs=pts.map(p=>p.v),lo=Math.min(...vs),hi=Math.max(...vs),t0=pts[0].t,t1=pts[pts.length-1].t;
  const x=t=>t1===t0?W/2:34+(W-44)*(t-t0)/(t1-t0),y=v=>hi===lo?H/2:12+(H-34)*(1-(v-lo)/(hi-lo));
@@ -160,6 +163,7 @@ function openForm(type,rec,slot){
   parts.push(el("label",null,"Estado"),seg("status",[["dada","Dada"],["falhada","Não dada"],["incerta","Incerta"]],d.status||"dada"),...field("Unidades (U)","units",d.units??cfg.units,nump))}
  if(type==="meal")parts.push(el("label",null,"Quanto comeu"),seg("appetite",same(["nada","pouco","normal","muito"]),d.appetite));
  if(type==="mood")parts.push(el("label",null,"Humor e atividade"),seg("mood",same(["bem-disposto","normal","apático","estranho"]),d.mood));
+ if(type==="play")parts.push(el("label",null,"O que fez (pode escolher várias)"),seg("acts",same(PLAY),d.acts,true));
  if(type==="water")parts.push(el("label",null,"Quanta água bebeu"),seg("level",same(WATER),d.level));
  if(type==="urine")parts.push(el("label",null,"Quanta urina"),seg("level",same(URINE),d.level),...field("Número de torrões, só se souberem (opcional)","count",d.count,{inputmode:"numeric"}));
  if(type==="weight")parts.push(...field("Peso (kg)","kg",d.kg,nump));
@@ -216,6 +220,7 @@ function collect(type,say,old={}){const x=draft,bad=t=>{say(t);return null};
  switch(type){
   case"inj":{if(x.status==="falhada")return{status:x.status,conc:cfg.conc};const u=n("units",10,"unidades (máximo 10)");return u==null?null:{status:x.status,units:u,conc:cfg.conc}}
   case"meal":return x.appetite?{appetite:x.appetite}:bad("Escolha o apetite.");
+  case"play":return x.acts.length?{acts:x.acts}:bad("Escolha pelo menos uma.");
   case"mood":return x.mood?{mood:x.mood}:bad("Escolha o humor.");
   /* ao editar um registo antigo sem escolher nível, os valores antigos mantêm-se */
   case"water":return x.level||old.ml!=null?{...old,...(x.level&&{level:x.level})}:bad("Escolha quanta água.");
