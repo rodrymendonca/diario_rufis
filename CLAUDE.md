@@ -8,7 +8,8 @@ Em cada publicação, mudar o `?v=` de todos os ficheiros em index.html (os iPho
 |---|---|
 | Estrutura e login | index.html |
 | Aspeto | app.css |
-| Ecrãs, formulários, PDF | app.js |
+| Ecrãs e formulários | app.js |
+| PDF para o vet | pdf.js |
 | Dados e sessão | store.js |
 | URL e chave publishable | config.js |
 | Ícones e instalação | manifest.webmanifest, icons/ |

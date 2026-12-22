@@ -129,29 +129,9 @@ function renderSummary(){const p=period();
  const st=stats(p);$("summary").replaceChildren(el("div",{class:"stats"},st.slice(0,6).map(([a,b])=>el("div",{class:"stat"},el("b",null,String(b)),el("span",null,a)))),el("div",{class:"card"},el("div",{class:"small"},st[6][0]),el("b",null,String(st[6][1]))),el("div",{class:"card"},st.slice(7).map(([a,b])=>el("div",null,el("div",{class:"small"},a),el("b",null,b))),el("div",{class:"small"},OBS_NOTE)),
   ...[chart("Peso (kg)",series(p.rows,"weight","kg")),chart("Água em 24 h (ml)",series(p.rows,"water","ml")),chart("Torrões de urina por dia",series(p.rows,"urine","count")),chart("Glicemia (mg/dl)",series(p.rows,"glucose","mgdl"))].filter(Boolean))}
 
-/* ---------- PDF ---------- */
-async function loadImg(id){let u;try{u=await store.photoUrl(id)}catch(e){return null}return new Promise(res=>{const i=new Image();i.onload=()=>{const k=Math.min(1,700/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=i.width*k;c.height=i.height*k;c.getContext("2d").drawImage(i,0,0,c.width,c.height);res({data:c.toDataURL("image/jpeg",.7),w:c.width,h:c.height})};i.onerror=()=>res(null);i.src=u})}
-async function makePdf(){
- const p=period(),{jsPDF}=window.jspdf,doc=new jsPDF({unit:"mm",format:"a4"});let y=16;
- const clean=s=>String(s).replace(/→/g,"->").replace(/[^\x20-\x7E\xA0-\xFF\n]/g,"");
- const need=h=>{if(y+h>285){doc.addPage();y=16}};
- const line=(t,size=10,bold=false,gap=1.2)=>{doc.setFont("helvetica",bold?"bold":"normal");doc.setFontSize(size);for(const l of doc.splitTextToSize(clean(t),180)){need(size*.42+gap);doc.text(l,15,y);y+=size*.42+gap}};
- const head=t=>{y+=4;need(14);line(t,12,true,2)};
- line("Rufis: diário para o veterinário",16,true,3);
- line(`Período: ${new Date(p.from).toLocaleDateString("pt-PT")} a ${new Date().toLocaleDateString("pt-PT")}`);
- line(`Insulina: ${cfg.insulin}, ${cfg.conc} U/ml, seringa ${cfg.syringe}, ${fmt(cfg.units)} U às ${cfg.am} e ${cfg.pm}${cfg.confirmed?"":" (dose por confirmar)"}`);
- if(cfg.opened)line("Frasco aberto em "+new Date(cfg.opened+"T12:00").toLocaleDateString("pt-PT"));
- head("Resumo");for(const[a,b]of stats(p))line(`${a}: ${b}`);line(OBS_NOTE,9);
- const graph=(title,pts)=>{if(pts.length<2)return;y+=3;need(48);line(title,10,true);const vs=pts.map(q=>q.v),lo=Math.min(...vs),hi=Math.max(...vs),t0=pts[0].t,t1=pts[pts.length-1].t,x=t=>30+160*(t1===t0?.5:(t-t0)/(t1-t0)),yy=v=>y+2+28*(hi===lo?.5:1-(v-lo)/(hi-lo));
-  doc.setDrawColor(200);doc.line(30,y+31,190,y+31);doc.setDrawColor(31,111,92);doc.setFillColor(31,111,92);pts.forEach((q,i)=>{if(i)doc.line(x(pts[i-1].t),yy(pts[i-1].v),x(q.t),yy(q.v));doc.circle(x(q.t),yy(q.v),.7,"F")});
-  doc.setFontSize(8);doc.text(fmt(hi),15,y+4);doc.text(fmt(lo),15,y+31);doc.text(dmy(t0),30,y+36);doc.text(dmy(t1),181,y+36);y+=40};
- graph("Peso (kg)",series(p.rows,"weight","kg"));graph("Água em 24 h (ml)",series(p.rows,"water","ml"));graph("Torrões de urina por dia",series(p.rows,"urine","count"));graph("Glicemia (mg/dl)",series(p.rows,"glucose","mgdl"));
- head("Registos por dia");let day="";
- for(const r of p.rows){const k=dkey(r.ts);if(k!==day){day=k;y+=2;need(12);line(new Date(r.ts).toLocaleDateString("pt-PT",{weekday:"long",day:"numeric",month:"long"}),10,true)}line(`${hm(r.ts)}  ${describe(r)}${r.note?"  Nota: "+r.note:""}`,9)}
- if(!p.rows.length)line("Sem registos neste período.");
- const all=p.rows.flatMap(r=>(r.photos||[]).map(id=>({id,r}))),ph=all.slice(-24);
- if(ph.length){head(`Fotos${all.length>24?` (as 24 mais recentes de ${all.length})`:""}`);let x=15,rowH=0;for(const{id,r}of ph){const im=await loadImg(id);if(!im)continue;const k=Math.min(56/im.w,56/im.h),w=im.w*k,h=im.h*k;if(x>140){x=15;y+=rowH+8;rowH=0}need(h+8);doc.addImage(im.data,"JPEG",x,y,w,h);doc.setFontSize(8);doc.text(clean(`${dmy(r.ts)} ${hm(r.ts)} ${r.type==="photo"?r.d.cat:TYPES[r.type]}`),x,y+h+4);rowH=Math.max(rowH,h);x+=62}}
- return doc.output("blob")}
+/* ---------- PDF (o relatório está em pdf.js) ---------- */
+async function loadImg(id){let u;try{u=await store.photoUrl(id)}catch(e){return null}return new Promise(res=>{const i=new Image();i.onload=()=>{const k=Math.min(1,900/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=i.width*k;c.height=i.height*k;c.getContext("2d").drawImage(i,0,0,c.width,c.height);res({data:c.toDataURL("image/jpeg",.72),w:c.width,h:c.height})};i.onerror=()=>res(null);i.src=u})}
+async function makePdf(){return(await buildReport({jsPDF:window.jspdf.jsPDF,logs,cfg,names,from:period().from,photo:loadImg})).output("blob")}
 
 /* ---------- photos ---------- */
 function shrink(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),i=new Image();i.onload=()=>{const k=Math.min(1,1600/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext("2d").drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(new Error("foto")),"image/jpeg",.8)};i.onerror=()=>{URL.revokeObjectURL(u);rej(new Error("Este formato não abre neste navegador. Use JPEG ou abra no Safari."))};i.src=u})}
