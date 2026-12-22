@@ -29,8 +29,10 @@ const OLD_WATER={menos:"menos que o habitual",mais:"mais que o habitual","muito 
 const waterTxt=d=>[OLD_WATER[d.level]||d.level,d.ml!=null?fmt(d.ml)+" ml":""].filter(Boolean).join(", ");
 const urineTxt=d=>[d.level,d.count!=null?`${d.count} torrões`:"",d.size].filter(Boolean).join(", ");
 const OBS_NOTE="Água e urina: observações numa casa com 4 gatos, não são medições.";
+/* o valor guardado continua "falhada"; só o nome mostrado mudou */
+const stName=s=>s==="falhada"?"não dada":s;
 function describe(r){const d=r.d||{};switch(r.type){
- case"inj":return `Injeção da ${slotName(r.slot)}: ${d.status}${d.status!=="falhada"&&d.units!=null?", "+fmt(d.units)+" U ("+fmt(+(d.units/(+d.conc||100)).toFixed(3))+" ml)":""}`;
+ case"inj":return `Injeção da ${slotName(r.slot)}: ${stName(d.status)}${d.status!=="falhada"&&d.units!=null?", "+fmt(d.units)+" U ("+fmt(+(d.units/(+d.conc||100)).toFixed(3))+" ml)":""}`;
  case"meal":return "Apetite: "+d.appetite;
  case"mood":return "Humor: "+d.mood;
  case"water":return "Água: "+waterTxt(d);
@@ -61,7 +63,7 @@ function currentSlot(t=Date.now()){const d=new Date(t);const h=d.getHours();if(h
 const toMin=s=>{const[a,b]=s.split(":").map(Number);return a*60+b};
 const injFor=(day,slot)=>logs.find(r=>r.id===`inj-${day}-${slot}`);
 const span=ms=>{const m=Math.round(Math.abs(ms)/6e4),h=Math.floor(m/60);return h?`${h} h ${pad(m%60)} min`:`${m} min`};
-const stTxt=r=>r.d.status==="dada"?"✓ Dada":r.d.status==="falhada"?"✗ Falhada":"? Incerta";
+const stTxt=r=>r.d.status==="dada"?"✓ Dada":r.d.status==="falhada"?"✗ Não dada":"? Incerta";
 
 function renderInj(now,cur){
  const day=cur.day,slot=cur.slot,r=injFor(day,slot),time=cfg[slot],due=new Date(day+"T"+time).getTime();
@@ -115,7 +117,7 @@ function period(){const n=+$("days").value,s=new Date();s.setHours(0,0,0,0);s.se
 function series(rows,type,key){return rows.filter(r=>r.type===type).map(r=>({t:r.ts,v:r.d[key]})).filter(p=>p.v!=null)}
 function stats(p){const c=(f)=>p.rows.filter(f).length,w=series(p.rows,"weight","kg");
  const obs=(t,levels)=>levels.map(k=>[k,c(r=>r.type===t&&r.d.level===k)]).filter(([,q])=>q).map(([k,q])=>`${k}: ${q}`).join(" · ")||"sem registos";
- return[["Injeções dadas",c(r=>r.type==="inj"&&r.d.status==="dada")],["Injeções falhadas",c(r=>r.type==="inj"&&r.d.status==="falhada")],["Injeções incertas",c(r=>r.type==="inj"&&r.d.status==="incerta")],["Episódios de hipoglicemia",c(r=>r.type==="event"&&r.d.kind==="hypo")],["Vómitos",c(r=>r.type==="event"&&r.d.kind==="vomit")],["Diarreia",c(r=>r.type==="event"&&r.d.kind==="diarrhea")],["Peso (primeiro → último)",w.length?`${fmt(w[0].v)} → ${fmt(w[w.length-1].v)} kg`:"sem registos"],["Água (observações)",obs("water",WATER)],["Urina (observações)",obs("urine",URINE)]]}
+ return[["Injeções dadas",c(r=>r.type==="inj"&&r.d.status==="dada")],["Injeções não dadas",c(r=>r.type==="inj"&&r.d.status==="falhada")],["Injeções incertas",c(r=>r.type==="inj"&&r.d.status==="incerta")],["Episódios de hipoglicemia",c(r=>r.type==="event"&&r.d.kind==="hypo")],["Vómitos",c(r=>r.type==="event"&&r.d.kind==="vomit")],["Diarreia",c(r=>r.type==="event"&&r.d.kind==="diarrhea")],["Peso (primeiro → último)",w.length?`${fmt(w[0].v)} → ${fmt(w[w.length-1].v)} kg`:"sem registos"],["Água (observações)",obs("water",WATER)],["Urina (observações)",obs("urine",URINE)]]}
 function chart(title,pts){if(pts.length<2)return null;const NS="http://www.w3.org/2000/svg",s=(n,a,t)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;return e};
  const W=320,H=130,vs=pts.map(p=>p.v),lo=Math.min(...vs),hi=Math.max(...vs),t0=pts[0].t,t1=pts[pts.length-1].t;
  const x=t=>t1===t0?W/2:34+(W-44)*(t-t0)/(t1-t0),y=v=>hi===lo?H/2:12+(H-34)*(1-(v-lo)/(hi-lo));
@@ -155,7 +157,7 @@ function openForm(type,rec,slot){
   else{if(meal&&["nada","pouco"].includes(meal.d.appetite))parts.push(banner("bad",`Última refeição: apetite ${meal.d.appetite}. Ligar ao vet antes de injetar.`));
    if(last&&Date.now()-last.ts<10*36e5)parts.push(banner("bad",`Houve uma dose há menos de 10 h (${hm(last.ts)}). Confirmar antes de injetar.`));
    parts.push(banner("","Atraso de mais de 2 h ou dúvida se a dose entrou: não compensar nem repetir; falar com o vet."))}
-  parts.push(el("label",null,"Estado"),seg("status",[["dada","Dada"],["falhada","Falhada"],["incerta","Incerta"]],d.status||"dada"),...field("Unidades (U)","units",d.units??cfg.units,nump))}
+  parts.push(el("label",null,"Estado"),seg("status",[["dada","Dada"],["falhada","Não dada"],["incerta","Incerta"]],d.status||"dada"),...field("Unidades (U)","units",d.units??cfg.units,nump))}
  if(type==="meal")parts.push(el("label",null,"Quanto comeu"),seg("appetite",same(["nada","pouco","normal","muito"]),d.appetite));
  if(type==="mood")parts.push(el("label",null,"Humor e atividade"),seg("mood",same(["bem-disposto","normal","apático","estranho"]),d.mood));
  if(type==="water")parts.push(el("label",null,"Quanta água bebeu"),seg("level",same(WATER),d.level));

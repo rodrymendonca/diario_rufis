@@ -13,6 +13,8 @@ const buildReport=(()=>{
  const full=t=>dmy(t)+"/"+new Date(t).getFullYear();
  const wd=t=>["dom","seg","ter","qua","qui","sex","sáb"][new Date(t).getDay()];
  const num=n=>String(Math.round(n*100)/100).replace(".",",");
+ /* o valor guardado continua "falhada"; só o nome mostrado mudou */
+ const stName=s=>s==="falhada"?"não dada":s;
  const clean=s=>String(s??"").replace(/[\u2018\u2019]/g,"'").replace(/[\u201C\u201D]/g,'"').replace(/[\u2013\u2014]/g,"-").replace(/\u2026/g,"...").replace(/\u2192/g,"->").replace(/[^\x20-\x7E\xA0-\xFF\n]/g,"");
  const EVN={hypo:"Sinais de hipoglicemia",vomit:"Vómito",diarrhea:"Diarreia",other:"Nota"};
 
@@ -73,11 +75,11 @@ const buildReport=(()=>{
 
   /* ---------- ocorrências em destaque ---------- */
   const alerts=[];
-  for(const d of days)for(const s of["am","pm"]){const r=inj(d,s);if(r&&r.d.status!=="dada")alerts.push({t:new Date(d.k+"T"+cfg[s]).getTime(),head:`Injeção da ${s==="am"?"manhã":"noite"} ${r.d.status}`,note:r.note})}
+  for(const d of days)for(const s of["am","pm"]){const r=inj(d,s);if(r&&r.d.status!=="dada")alerts.push({t:new Date(d.k+"T"+cfg[s]).getTime(),head:`Injeção da ${s==="am"?"manhã":"noite"} ${stName(r.d.status)}`,note:r.note})}
   for(const r of events)alerts.push({t:r.ts,head:EVN[r.d.kind]||"Ocorrência",hypo:r.d.kind==="hypo",note:[(r.d.signs||[]).join(", ").toLowerCase(),r.d.done?"feito: "+r.d.done:"",r.note].filter(Boolean).join("; ")});
   alerts.sort((a,b)=>(b.hypo?1:0)-(a.hypo?1:0)||b.t-a.t);
   title("Ocorrências");
-  if(!alerts.length){font(9.5,false,MUT);text("Nenhuma ocorrência, injeção falhada ou incerta registada no período.",M,y+1);y+=6}
+  if(!alerts.length){font(9.5,false,MUT);text("Nenhuma ocorrência, injeção não dada ou incerta registada no período.",M,y+1);y+=6}
   for(const a of alerts.slice(0,6)){
    font(9.5,!!a.hypo);const l=wrap(`${dmy(a.t)} ${hm(a.t)}  ${a.head}${a.note?": "+a.note.replace(/\n/g," "):""}`,CW-8);
    if(l.length>2){l.length=2;l[1]=l[1].replace(/.{3}$/,"")+"..."}
@@ -91,7 +93,7 @@ const buildReport=(()=>{
   let given=0,missed=0,unsure=0,blank=0;
   for(const d of days)for(const s of["am","pm"]){const r=inj(d,s);if(r)r.d.status==="dada"?given++:r.d.status==="falhada"?missed++:unsure++;else if(isDue(d,s))blank++}
   const pair=(a,b)=>{need(6);font(9.5,true);text(a,M,y+1);font(9.5);const l=wrap(b,CW-30);doc.text(l,M+30,y+1);y+=Math.max(1,l.length)*4.4+1.6;stroke(LINE);doc.line(M,y-2.4,W-M,y-2.4)};
-  pair("Insulina",`${given} dadas · ${missed} falhadas · ${unsure} incertas · ${blank} sem registo`);
+  pair("Insulina",`${given} dadas · ${missed} não dadas · ${unsure} incertas · ${blank} sem registo`);
   if(weights.length){const a=weights[0],b=weights[weights.length-1],diff=b.v-a.v;
    pair("Peso",weights.length===1?`${num(a.v)} kg em ${dmy(a.t)} (uma pesagem)`:`${num(a.v)} kg (${dmy(a.t)}) -> ${num(b.v)} kg (${dmy(b.t)}): ${diff>0?"+":""}${num(diff)} kg (${diff>0?"+":""}${num(diff/a.v*100)}%), ${weights.length} pesagens`)}
   else pair("Peso","sem registo");
@@ -143,7 +145,7 @@ const buildReport=(()=>{
   need(18);
   let x=M;const key=(draw,label,w,gap=5)=>{draw(x+2,y);font(7.5,false,MUT);text(label,x+gap,y+1.2);x+=w};
   const line=()=>{x=M;y+=5.4};
-  key(dot,"dose dada",24);key(cross,"injeção falhada",30);key((a,b)=>mark(a,b,"?",true),"incerta, não vi ou não sei",45);key(none,"sem registo",25);
+  key(dot,"dose dada",24);key(cross,"injeção não dada",30);key((a,b)=>mark(a,b,"?",true),"incerta, não vi ou não sei",45);key(none,"sem registo",25);
   line();
   key((a,b)=>{bars(a,b,1);bars(a+4,b,2);bars(a+8,b,3)},"apetite, água e urina: pouco, normal, muito",78,13);
   key((a,b)=>bars(a,b,0),"não comeu",26);key(()=>{},"círculo: só medida",30,0);
@@ -174,7 +176,7 @@ const buildReport=(()=>{
   const colX=COLS.reduce((a,[,w])=>[...a,a[a.length-1]+w],[M]);
   const header=()=>{fill([30,30,34]);doc.rect(M,y,CW,6,"F");font(8,true,[255,255,255]);COLS.forEach(([n],i)=>text(n,colX[i]+1.5,y+4.1));y+=6};
   title("Registo diário",30);header();
-  const injTxt=(d,s)=>{const r=inj(d,s);if(!r)return isDue(d,s)?"sem registo":"";return r.d.status==="dada"?`${hm(r.ts)} · ${num(r.d.units)} U`:r.d.status};
+  const injTxt=(d,s)=>{const r=inj(d,s);if(!r)return isDue(d,s)?"sem registo":"";return r.d.status==="dada"?`${hm(r.ts)} · ${num(r.d.units)} U`:stName(r.d.status)};
   days.forEach((d,n)=>{
    const many=type=>{const l=of(d,type);return l.length?l.map(valueTxt).join("; "):"sem registo"};
    const w=lastOf(d,"weight");
