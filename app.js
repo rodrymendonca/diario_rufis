@@ -23,11 +23,14 @@ const ICON_OF={inj:"inj",meal:"meal",mood:"mood",water:"water",urine:"urine",wei
 const CAT_OF={Comida:"meal","Água":"water",Areia:"urine","Peso na balança":"weight",Seringa:"inj",Comportamento:"mood"};
 document.querySelectorAll("[data-i]").forEach(e=>e.append(icon(e.dataset.i)));
 
+/* água por comparação com o habitual; os ml são opcionais (registos antigos só têm ml) */
+const WATER={menos:"menos que o habitual",normal:"normal",mais:"mais que o habitual","muito mais":"muito mais que o habitual"};
+const waterTxt=d=>[WATER[d.level],d.ml!=null?fmt(d.ml)+" ml":""].filter(Boolean).join(", ");
 function describe(r){const d=r.d||{};switch(r.type){
  case"inj":return `Injeção da ${slotName(r.slot)}: ${d.status}${d.status!=="falhada"&&d.units!=null?", "+fmt(d.units)+" U ("+fmt(+(d.units/(+d.conc||100)).toFixed(3))+" ml)":""}`;
  case"meal":return "Apetite: "+d.appetite;
  case"mood":return "Humor: "+d.mood;
- case"water":return `Água em 24 h: ${fmt(d.ml)} ml`;
+ case"water":return "Água: "+waterTxt(d);
  case"urine":return `Urina: ${d.count} torrões, ${d.size}`;
  case"weight":return `Peso: ${fmt(d.kg)} kg`;
  case"event":return EV[d.kind]+(d.signs&&d.signs.length?": "+d.signs.join(", ").toLowerCase():"")+(d.done?" · Feito: "+d.done:"");
@@ -77,7 +80,7 @@ function renderCare(now){
  const multi=(t,label)=>{const l=todays(t);const v=l[0]&&(t==="meal"?l[0].d.appetite:l[0].d.mood);return item(t,label,l.length?`${v} às ${hm(l[0].ts)}${l.length>1?` · ${l.length} registos`:""}`:"Por registar",()=>openForm(t),l.length?"":"off","plus")};
  const once=(t,label,txt)=>{const r=todays(t)[0];return item(t,label,r?txt(r.d):"Por registar",()=>openForm(t,r),r?"":"off",r?"chev":"plus")};
  const w=logs.find(r=>r.type==="weight"),wOld=w&&now-w.ts>=7*864e5;
- const main=el("div",{class:"list"},multi("meal","Apetite"),multi("mood","Humor"),once("water","Água",d=>`${fmt(d.ml)} ml em 24 h`),once("urine","Urina",d=>`${d.count} torrões, ${d.size}`),
+ const main=el("div",{class:"list"},multi("meal","Apetite"),multi("mood","Humor"),once("water","Água",waterTxt),once("urine","Urina",d=>`${d.count} torrões, ${d.size}`),
   item("weight","Peso",w?`${fmt(w.d.kg)} kg · ${dkey(w.ts)===today?"hoje":dmy(w.ts)}${wOld?" · pesar esta semana":""}`:"Por registar",()=>openForm("weight",w&&dkey(w.ts)===today?w:undefined),w&&!wOld?"":wOld?"warn":"off",w&&dkey(w.ts)===today?"chev":"plus"));
  const other=el("div",{class:"list"},item("alert","Ocorrência ou nota","Hipoglicemia, vómito, diarreia, nota",()=>openForm("event"),"warn","plus"),item("lab","Análises","Glicemia ou cetonas, se o vet pedir",()=>openForm("glucose"),"off","plus"));
  const extra=logs.filter(r=>dkey(r.ts)===today&&["event","glucose","ketones","note"].includes(r.type)).map(r=>({r,ph:[]}));
@@ -108,7 +111,7 @@ function renderHist(){
 function period(){const n=+$("days").value,s=new Date();s.setHours(0,0,0,0);s.setDate(s.getDate()-n+1);return{n,from:s.getTime(),rows:logs.filter(r=>r.ts>=s.getTime()).slice().reverse()}}
 function series(rows,type,key){return rows.filter(r=>r.type===type).map(r=>({t:r.ts,v:r.d[key]})).filter(p=>p.v!=null)}
 function stats(p){const c=(f)=>p.rows.filter(f).length,w=series(p.rows,"weight","kg");
- return[["Injeções dadas",c(r=>r.type==="inj"&&r.d.status==="dada")],["Injeções falhadas",c(r=>r.type==="inj"&&r.d.status==="falhada")],["Injeções incertas",c(r=>r.type==="inj"&&r.d.status==="incerta")],["Episódios de hipoglicemia",c(r=>r.type==="event"&&r.d.kind==="hypo")],["Vómitos",c(r=>r.type==="event"&&r.d.kind==="vomit")],["Diarreia",c(r=>r.type==="event"&&r.d.kind==="diarrhea")],["Peso (primeiro → último)",w.length?`${fmt(w[0].v)} → ${fmt(w[w.length-1].v)} kg`:"sem registos"]]}
+ return[["Injeções dadas",c(r=>r.type==="inj"&&r.d.status==="dada")],["Injeções falhadas",c(r=>r.type==="inj"&&r.d.status==="falhada")],["Injeções incertas",c(r=>r.type==="inj"&&r.d.status==="incerta")],["Episódios de hipoglicemia",c(r=>r.type==="event"&&r.d.kind==="hypo")],["Vómitos",c(r=>r.type==="event"&&r.d.kind==="vomit")],["Diarreia",c(r=>r.type==="event"&&r.d.kind==="diarrhea")],["Peso (primeiro → último)",w.length?`${fmt(w[0].v)} → ${fmt(w[w.length-1].v)} kg`:"sem registos"],["Água (registos)",Object.keys(WATER).map(k=>[k,c(r=>r.type==="water"&&r.d.level===k)]).filter(([,q])=>q).map(([k,q])=>`${k}: ${q}`).join(" · ")||"sem registos"]]}
 function chart(title,pts){if(pts.length<2)return null;const NS="http://www.w3.org/2000/svg",s=(n,a,t)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;return e};
  const W=320,H=130,vs=pts.map(p=>p.v),lo=Math.min(...vs),hi=Math.max(...vs),t0=pts[0].t,t1=pts[pts.length-1].t;
  const x=t=>t1===t0?W/2:34+(W-44)*(t-t0)/(t1-t0),y=v=>hi===lo?H/2:12+(H-34)*(1-(v-lo)/(hi-lo));
@@ -119,7 +122,7 @@ function chart(title,pts){if(pts.length<2)return null;const NS="http://www.w3.or
  tx(0,y(hi)+4,fmt(hi));if(hi!==lo)tx(0,y(lo)+4,fmt(lo));tx(30,H-4,dmy(t0));if(t1!==t0)tx(W-32,H-4,dmy(t1));
  return el("div",{class:"card chart"},el("b",null,title),g)}
 function renderSummary(){const p=period();
- const st=stats(p);$("summary").replaceChildren(el("div",{class:"stats"},st.slice(0,6).map(([a,b])=>el("div",{class:"stat"},el("b",null,String(b)),el("span",null,a)))),el("div",{class:"card"},el("div",{class:"small"},st[6][0]),el("b",null,String(st[6][1]))),
+ const st=stats(p);$("summary").replaceChildren(el("div",{class:"stats"},st.slice(0,6).map(([a,b])=>el("div",{class:"stat"},el("b",null,String(b)),el("span",null,a)))),el("div",{class:"card"},el("div",{class:"small"},st[6][0]),el("b",null,String(st[6][1]))),el("div",{class:"card"},el("div",{class:"small"},st[7][0]),el("b",null,st[7][1])),
   ...[chart("Peso (kg)",series(p.rows,"weight","kg")),chart("Água em 24 h (ml)",series(p.rows,"water","ml")),chart("Torrões de urina por dia",series(p.rows,"urine","count")),chart("Glicemia (mg/dl)",series(p.rows,"glucose","mgdl"))].filter(Boolean))}
 
 /* ---------- PDF ---------- */
@@ -171,7 +174,7 @@ function openForm(type,rec,slot){
   parts.push(el("label",null,"Estado"),seg("status",[["dada","Dada"],["falhada","Falhada"],["incerta","Incerta"]],d.status||"dada"),...field("Unidades (U)","units",d.units??cfg.units,nump))}
  if(type==="meal")parts.push(el("label",null,"Quanto comeu"),seg("appetite",same(["nada","pouco","normal","muito"]),d.appetite));
  if(type==="mood")parts.push(el("label",null,"Humor e atividade"),seg("mood",same(["bem-disposto","normal","apático","estranho"]),d.mood));
- if(type==="water")parts.push(...field("Água bebida em 24 h, em ml (posto menos sobra)","ml",d.ml,{...nump,inputmode:"numeric"}));
+ if(type==="water")parts.push(el("label",null,"Quanto bebeu, comparado com o habitual"),seg("level",same(Object.keys(WATER)),d.level),...field("Em ml, só se souberem (opcional)","ml",d.ml,{inputmode:"numeric"}));
  if(type==="urine")parts.push(...field("Número de torrões","count",d.count,{...nump,inputmode:"numeric"}),el("label",null,"Tamanho"),seg("size",same(["pequenos","normais","grandes"]),d.size||"normais"));
  if(type==="weight")parts.push(...field("Peso (kg)","kg",d.kg,nump));
  if(type==="event"){const signs=el("div",null,el("label",null,"Sinais observados"),seg("signs",same(HYPO),d.signs,true),...field("O que se fez","done",d.done));
@@ -228,7 +231,7 @@ function collect(type,say){const x=draft,bad=t=>{say(t);return null};
   case"inj":{if(x.status==="falhada")return{status:x.status,conc:cfg.conc};const u=n("units",10,"unidades (máximo 10)");return u==null?null:{status:x.status,units:u,conc:cfg.conc}}
   case"meal":return x.appetite?{appetite:x.appetite}:bad("Escolha o apetite.");
   case"mood":return x.mood?{mood:x.mood}:bad("Escolha o humor.");
-  case"water":{const v=n("ml",3000,"água");return v==null?null:{ml:v}}
+  case"water":{if(String(x.ml).trim()==="")return x.level?{level:x.level}:bad("Escolha quanto bebeu.");const v=n("ml",3000,"água");return v==null?null:x.level?{level:x.level,ml:v}:{ml:v}}
   case"urine":{const v=n("count",30,"torrões");return v==null?null:{count:v,size:x.size}}
   case"weight":{const v=n("kg",20,"peso");return v==null?null:{kg:v}}
   case"event":return!x.kind?bad("Escolha o tipo."):x.kind==="other"&&!x.note.trim()?bad("Escreva a nota."):{kind:x.kind,signs:x.kind==="hypo"?x.signs:[],done:x.kind==="hypo"?x.done.trim():""};
