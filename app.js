@@ -158,7 +158,7 @@ const same=a=>a.map(v=>[v,v]);
 const head=(title,dlg)=>el("div",{class:"sh"},el("h3",null,title),el("button",{on:{click:()=>dlg.close()}},"Fechar"));
 
 function openForm(type,rec,slot){
- if(!logsReady){alertBox("Os registos ainda não estão ligados.");return}
+ if(!logsReady){alertBox(semDados());return}
  draft={};const d=rec?rec.d:{},sh=$("sheet"),parts=[];
  const nump={inputmode:"decimal",class:"num",placeholder:"0"};
  if(type==="inj"){slot=rec?{day:rec.id.slice(4,14),slot:rec.slot}:slot;
@@ -220,7 +220,7 @@ function openPhotos(files){
   catch(e){say("Não foi possível guardar. "+(e&&e.message||e));save.disabled=false;save.textContent="Guardar"}}}},"Guardar");
  sh.replaceChildren(head("Nova foto",sh),el("div",{class:"thumbs free"},urls.map(u=>el("img",{src:u,alt:"Pré-visualização"}))),el("label",null,"A foto é de"),seg("cat",same(CATS),null),...field("Nota","note","",{tag:"textarea",rows:2}),msg,el("div",{class:"actions"},save));
  sh.showModal();sh.scrollTop=0}
-$("cam").addEventListener("click",()=>{if(!logsReady){alertBox("Os registos ainda não estão ligados.");return}$("pick").click()});
+$("cam").addEventListener("click",()=>{if(!logsReady){alertBox(semDados());return}$("pick").click()});
 $("pick").addEventListener("change",e=>{const f=[...e.target.files];e.target.value="";if(f.length)openPhotos(f)});
 function collect(type,say){const x=draft,bad=t=>{say(t);return null};
  const n=(k,max,label)=>{const v=num(x[k]);return v==null||v<0||v>max?bad("Valor inválido: "+label+"."):v};
@@ -247,7 +247,7 @@ function renderCfg(){
   grp("Horários"),...inp("Manhã","am",{type:"time"}),...inp("Noite","pm",{type:"time"}),
   grp("Veterinário"),...inp("Nome","vet"),...inp("Telefone de urgência","vetPhone",{type:"tel"}),...inp("Xarope de glicose indicado","syrup"),
   el("div",{class:"actions",style:"position:static"},el("button",{class:"pri",on:{click:async()=>{const u=num(f.units),c=num(f.conc);if(!(u>0&&u<=10)||!(c>0)||!f.am||!f.pm){msg.textContent="Verifique a dose, a concentração e as horas.";return}
-   if(!cfgReady){msg.textContent="Sem ligação aos registos.";return}
+   if(!cfgReady){msg.textContent=semDados();return}
    try{await store.saveConfig({...f,units:u,conc:String(c)});msg.textContent="Guardado."}catch(e){msg.textContent="Não foi possível guardar."}}}},"Guardar ajustes")),msg,
   el("button",{class:"bad",style:"width:100%;margin-top:18px",on:{click:async()=>{await store.signOut();location.reload()}}},"Terminar sessão"))}
 
@@ -259,7 +259,7 @@ $("more").addEventListener("click",()=>{histDays+=30;renderHist()});
 $("days").addEventListener("change",renderSummary);
 let pdfFile=null;
 $("days").addEventListener("change",()=>{pdfFile=null;$("share").classList.add("hidden");$("pdfMsg").textContent=""});
-$("pdf").addEventListener("click",async()=>{const m=$("pdfMsg");if(!logsReady){m.textContent="Os registos ainda estão a carregar.";return}
+$("pdf").addEventListener("click",async()=>{const m=$("pdfMsg");if(!logsReady){m.textContent=semDados();return}
  m.textContent="A preparar o PDF…";$("share").classList.add("hidden");
  try{pdfFile=new File([await makePdf()],`rufis-${dkey(Date.now())}.pdf`,{type:"application/pdf"});m.textContent="PDF pronto.";$("share").classList.remove("hidden")}catch(e){m.textContent="Não foi possível criar o PDF. "+(e&&e.message||"")}});
 /* partilhar num segundo toque: o iPhone só abre a folha de partilha em resposta direta a um toque */
@@ -268,12 +268,14 @@ $("share").addEventListener("click",async()=>{if(!pdfFile)return;
  const u=URL.createObjectURL(pdfFile);el("a",{href:u,download:pdfFile.name}).click();setTimeout(()=>URL.revokeObjectURL(u),60000)});
 renderCfg();render();setInterval(render,60000);
 
-let started=false;
+let started=false,problem="";
+const semDados=()=>problem||"Os registos ainda estão a carregar.";
 function onData(data){
- logs=data.logs;names=data.names;if(data.cfg){cfg={...DEF,...data.cfg}}cfgReady=true;logsReady=true;
+ problem="";logs=data.logs;names=data.names;if(data.cfg){cfg={...DEF,...data.cfg}}cfgReady=true;logsReady=true;
  $("status").classList.add("hidden");if(!$("cfg").contains(document.activeElement))renderCfg();render()}
 function onError(e){const st=$("status");
- st.textContent=e&&e.code==="no-access"?"Esta conta ainda não tem acesso aos registos do Rufis.":"Sem ligação aos registos. Os dados podem estar desatualizados.";
+ problem=e&&e.code==="no-access"?"Esta conta ainda não tem acesso aos registos do Rufis.":"Sem ligação aos registos. Os dados podem estar desatualizados.";
+ st.textContent=problem;
  st.className="banner bad"}
 function showLogin(on){document.body.classList.toggle("out",on);$("login").classList.toggle("hidden",!on)}
 async function enter(user){me=user.id;showLogin(false);if(started)return;started=true;await store.watch(onData,onError)}
