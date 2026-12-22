@@ -28,11 +28,19 @@ const store=(()=>{
 
  return{
   refresh,
-  async user(){const{data}=await sb.auth.getSession();return data.session&&data.session.user},
+  /* sem rede, renovar a sessão falha mas ela continua guardada: não é sessão terminada */
+  async user(){
+   const{data,error}=await sb.auth.getSession();
+   if(data.session)return data.session.user;
+   if(error&&error.name==="AuthRetryableFetchError"){
+    try{return JSON.parse(localStorage.getItem(`sb-${new URL(SUPABASE_URL).hostname.split(".")[0]}-auth-token`)).user}catch(e){}}
+   return null
+  },
   async signIn(email,password){return ok(await sb.auth.signInWithPassword({email,password})).user},
   async signOut(){await sb.auth.signOut({scope:"local"})},
   watch(data,error){
    onData=data;onError=error;
+   sb.auth.onAuthStateChange(e=>{if(e==="SIGNED_OUT")location.reload()});
    sb.channel("diario").on("postgres_changes",{event:"*",schema:"public",table:"log"},refresh).on("postgres_changes",{event:"*",schema:"public",table:"config"},refresh).subscribe();
    document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh()});
    addEventListener("online",refresh);addEventListener("offline",()=>onError({}));

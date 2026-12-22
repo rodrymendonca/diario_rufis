@@ -14,14 +14,14 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="app.css?v=20261222b">
+<link rel="stylesheet" href="app.css?v=20261222c">
 </head>
 <body class="out">
 <div id="login" class="hidden">
   <h1>Diário do Rufis</h1>
   <form id="loginForm">
-    <label for="email">Email</label><input id="email" type="email" autocomplete="username" required>
-    <label for="pass">Palavra-passe</label><input id="pass" type="password" autocomplete="current-password" required>
+    <label for="email">Email</label><input id="email" name="email" type="email" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" required>
+    <label for="pass">Palavra-passe</label><input id="pass" name="password" type="password" autocomplete="current-password" required>
     <button class="pri" type="submit">Entrar</button>
     <div id="loginMsg" class="banner bad hidden" role="alert"></div>
   </form>
@@ -78,8 +78,8 @@
 
 <script src="vendor/supabase.js"></script>
 <script src="vendor/jspdf.umd.min.js"></script>
-<script src="config.js?v=20261222b"></script>
-<script src="store.js?v=20261222b"></script>
-<script src="app.js?v=20261222b"></script>
+<script src="config.js?v=20261222c"></script>
+<script src="store.js?v=20261222c"></script>
+<script src="app.js?v=20261222c"></script>
 </body>
 </html>

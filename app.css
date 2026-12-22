@@ -90,3 +90,4 @@ input.num{font-size:32px;font-weight:700;text-align:center;font-variant-numeric:
 #login .banner{margin:14px 0 0}
 body.out main,body.out nav{display:none}
 @media(min-width:860px){body.out{padding-left:0}}
+button.link{background:none;padding:0 2px;color:var(--mut);font-size:14px;text-decoration:underline}

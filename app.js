@@ -258,7 +258,8 @@ function renderCfg(){
   el("div",{class:"actions",style:"position:static"},el("button",{class:"pri",on:{click:async()=>{const u=num(f.units),c=num(f.conc);if(!(u>0&&u<=10)||!(c>0)||!f.am||!f.pm){msg.textContent="Verifique a dose, a concentração e as horas.";return}
    if(!cfgReady){msg.textContent=semDados();return}
    try{await store.saveConfig({...f,units:u,conc:String(c)});msg.textContent="Guardado."}catch(e){msg.textContent="Não foi possível guardar."}}}},"Guardar ajustes")),msg,
-  el("button",{class:"bad",style:"width:100%;margin-top:18px",on:{click:async()=>{await store.signOut();location.reload()}}},"Terminar sessão"))}
+  el("p",{class:"small",style:"margin:28px 2px 4px"},"A entrada fica feita neste aparelho. Não é preciso terminar sessão no dia a dia."),
+  el("button",{class:"link",on:{click:async e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Tocar outra vez para sair";return}await store.signOut();location.reload()}}},"Terminar sessão"))}
 
 /* ---------- boot ---------- */
 const TITLES={hoje:"Rufis",hist:"Histórico",rel:"Para o vet",def:"Ajustes"};
@@ -286,8 +287,11 @@ function onError(e){const st=$("status");
  problem=e&&e.code==="no-access"?"Esta conta ainda não tem acesso aos registos do Rufis.":"Sem ligação aos registos. Os dados podem estar desatualizados.";
  st.textContent=problem;
  st.className="banner bad"}
-function showLogin(on){document.body.classList.toggle("out",on);$("login").classList.toggle("hidden",!on)}
-async function enter(user){me=user.id;showLogin(false);if(started)return;started=true;await store.watch(onData,onError)}
+/* neste aparelho fica só o email; a palavra-passe é do gestor de palavras-passe do telemóvel */
+const EMAIL_KEY="rufis-email";
+function showLogin(on){document.body.classList.toggle("out",on);$("login").classList.toggle("hidden",!on);
+ if(!on)return;const e=localStorage.getItem(EMAIL_KEY);if(e){$("email").value=e;$("pass").focus()}}
+async function enter(user){me=user.id;if(user.email)localStorage.setItem(EMAIL_KEY,user.email);showLogin(false);if(started)return;started=true;await store.watch(onData,onError)}
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();const m=$("loginMsg"),b=e.target.querySelector("button");m.classList.add("hidden");b.disabled=true;
  try{await enter(await store.signIn($("email").value.trim(),$("pass").value))}
  catch(x){m.textContent=x.status===400?"Email ou palavra-passe errados.":"Não foi possível entrar. Verifique a ligação.";m.classList.remove("hidden")}
