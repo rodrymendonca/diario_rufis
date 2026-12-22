@@ -25,6 +25,7 @@ const buildReport=(()=>{
   urine:{name:"Urina",key:"level",levels:["pouca","normal","muita"],unseen:"não sei",bar:{pouca:1,normal:2,muita:3}},
   mood:{name:"Humor",key:"mood",levels:["bem-disposto","normal","apático","estranho"],letter:{"bem-disposto":"B",normal:"N","apático":"A",estranho:"E"}}};
  const PLAY=[["correr","C"],["fazer patinhas","P"],["arranhar","A"]];
+ const actName=a=>a==="fazer patinhas"?"patinhas":a;
  const waterTxt=d=>[{menos:"menos que o habitual",mais:"mais que o habitual","muito mais":"muito mais que o habitual"}[d.level]||d.level,d.ml!=null?num(d.ml)+" ml":""].filter(Boolean).join(", ");
  const urineTxt=d=>[d.level,d.count!=null?d.count+" torrões":"",d.size].filter(Boolean).join(", ");
  const valueTxt=r=>r.type==="meal"?r.d.appetite:r.type==="mood"?r.d.mood:r.type==="water"?waterTxt(r.d):urineTxt(r.d);
@@ -59,8 +60,9 @@ const buildReport=(()=>{
   const events=rows.filter(r=>r.type==="event");
 
   /* ---------- página 1: identificação ---------- */
-  font(20,true);text("Rufis",M,y+6);
-  font(10,false,MUT);text("Gato com diabetes mellitus",M+22,y+6);
+  const pet=cfg.petName||"Rufis";
+  font(20,true);text(pet,M,y+6);const nameW=doc.getTextWidth(clean(pet));
+  font(10,false,MUT);text(`Gato com diabetes mellitus${pet==="Rufis"?"":" · em casa chamam-lhe Rufis"}`,M+nameW+5,y+6);
   y+=11;
   const info=[
    ["Período",`${full(days[0].t)} a ${full(days[days.length-1].t)} (${days.length} ${days.length===1?"dia":"dias"}; ${days.filter(d=>d.rows.length).length} com registos)`],
@@ -109,7 +111,7 @@ const buildReport=(()=>{
    return parts.length?`${parts.join(" · ")} (${seen} de ${set.length} dias)`:"sem registo"};
   for(const type of["meal","water","urine","mood"])
    pair(SCALE[type].name,recent?`Antes: ${dist(type,before)}\nÚltimos 7 dias: ${dist(type,recent)}`:dist(type,days));
-  const played=set=>{const l=set.flatMap(d=>of(d,"play")),parts=PLAY.map(([k])=>[k,l.filter(r=>r.d.acts.includes(k)).length]).filter(([,n])=>n).map(([k,n])=>`${k} ${n}`);
+  const played=set=>{const l=set.flatMap(d=>of(d,"play")),parts=PLAY.map(([k])=>[k,l.filter(r=>r.d.acts.includes(k)).length]).filter(([,n])=>n).map(([k,n])=>`${actName(k)} ${n}`);
    return parts.length?`${parts.join(" · ")} (${set.filter(d=>of(d,"play").length).length} de ${set.length} dias)`:"sem registo"};
   pair("Brincadeiras",recent?`Antes: ${played(before)}\nÚltimos 7 dias: ${played(recent)}`:played(days));
   font(8,false,MUT);text("Contagem de registos. Água e urina são observações numa casa com 4 gatos, não são medições.",M,y+1);y+=7;
@@ -157,7 +159,7 @@ const buildReport=(()=>{
   key((a,b)=>bars(a,b,0),"não comeu",26);key(()=>{},"círculo: só medida",30,0);
   line();font(7.5,false,MUT);text("Humor: B bem-disposto, N normal, A apático, E estranho.",M,y+1.2);
   y+=4.2;text("Ocorrências: H hipoglicemia, V vómito, D diarreia, n nota. Várias entradas no mesmo dia: mostra a última.",M,y+1.2);
-  y+=4.2;text("Brincadeiras: C correr, P fazer patinhas, A arranhar (junta todas as do dia).",M,y+1.2);
+  y+=4.2;text("Brincadeiras: C correr, P patinhas, A arranhar (junta todas as do dia).",M,y+1.2);
   y+=8;
 
   /* ---------- gráficos (só com 2 ou mais valores) ---------- */
@@ -187,7 +189,7 @@ const buildReport=(()=>{
   days.forEach((d,n)=>{
    const many=type=>{const l=of(d,type);return l.length?l.map(valueTxt).join("; "):"sem registo"};
    const w=lastOf(d,"weight");
-   const cells=[`${wd(d.t)} ${dmy(d.t)}`,injTxt(d,"am"),injTxt(d,"pm"),many("meal"),many("water"),many("urine"),many("mood"),of(d,"play").length?PLAY.map(([k])=>k).filter(k=>of(d,"play").some(r=>r.d.acts.includes(k))).join(", "):"sem registo",w?num(w.d.kg):""];
+   const cells=[`${wd(d.t)} ${dmy(d.t)}`,injTxt(d,"am"),injTxt(d,"pm"),many("meal"),many("water"),many("urine"),many("mood"),of(d,"play").length?PLAY.map(([k])=>k).filter(k=>of(d,"play").some(r=>r.d.acts.includes(k))).map(actName).join(", "):"sem registo",w?num(w.d.kg):""];
    font(8);const wrapped=cells.map((c,i)=>wrap(c,COLS[i][1]-2.5));
    const notes=[];
    for(const r of d.rows){
