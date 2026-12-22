@@ -2,6 +2,7 @@
 Site estático, sem build. Repositório público: nunca colocar dados, emails, contactos ou chaves secretas.
 Base de dados: Supabase `ohqfdynzszoqowqwjiux` (tabelas members, log, config; bucket privado fotos; RLS por `private.is_member()`).
 A app só regista e mostra; nunca sugere doses.
+Em cada publicação, mudar o `?v=` de todos os ficheiros em index.html (os iPhones guardam cópias).
 
 | Módulo | Ficheiro |
 |---|---|

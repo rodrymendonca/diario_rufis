@@ -23,15 +23,18 @@ const ICON_OF={inj:"inj",meal:"meal",mood:"mood",water:"water",urine:"urine",wei
 const CAT_OF={Comida:"meal","Água":"water",Areia:"urine","Peso na balança":"weight",Seringa:"inj",Comportamento:"mood"};
 document.querySelectorAll("[data-i]").forEach(e=>e.append(icon(e.dataset.i)));
 
-/* água por comparação com o habitual; os ml são opcionais (registos antigos só têm ml) */
-const WATER={menos:"menos que o habitual",normal:"normal",mais:"mais que o habitual","muito mais":"muito mais que o habitual"};
-const waterTxt=d=>[WATER[d.level],d.ml!=null?fmt(d.ml)+" ml":""].filter(Boolean).join(", ");
+/* água e urina são observações (casa com 4 gatos); ml e torrões são opcionais ou de registos antigos */
+const WATER=["pouca","normal","muita","não vi"],URINE=["pouca","normal","muita","não sei"];
+const OLD_WATER={menos:"menos que o habitual",mais:"mais que o habitual","muito mais":"muito mais que o habitual"};
+const waterTxt=d=>[OLD_WATER[d.level]||d.level,d.ml!=null?fmt(d.ml)+" ml":""].filter(Boolean).join(", ");
+const urineTxt=d=>[d.level,d.count!=null?`${d.count} torrões`:"",d.size].filter(Boolean).join(", ");
+const OBS_NOTE="Água e urina: observações numa casa com 4 gatos, não são medições.";
 function describe(r){const d=r.d||{};switch(r.type){
  case"inj":return `Injeção da ${slotName(r.slot)}: ${d.status}${d.status!=="falhada"&&d.units!=null?", "+fmt(d.units)+" U ("+fmt(+(d.units/(+d.conc||100)).toFixed(3))+" ml)":""}`;
  case"meal":return "Apetite: "+d.appetite;
  case"mood":return "Humor: "+d.mood;
  case"water":return "Água: "+waterTxt(d);
- case"urine":return `Urina: ${d.count} torrões, ${d.size}`;
+ case"urine":return "Urina: "+urineTxt(d);
  case"weight":return `Peso: ${fmt(d.kg)} kg`;
  case"event":return EV[d.kind]+(d.signs&&d.signs.length?": "+d.signs.join(", ").toLowerCase():"")+(d.done?" · Feito: "+d.done:"");
  case"glucose":return `Glicemia: ${fmt(d.mgdl)} mg/dl${d.device?" ("+d.device+")":""}`;
@@ -80,7 +83,7 @@ function renderCare(now){
  const multi=(t,label)=>{const l=todays(t);const v=l[0]&&(t==="meal"?l[0].d.appetite:l[0].d.mood);return item(t,label,l.length?`${v} às ${hm(l[0].ts)}${l.length>1?` · ${l.length} registos`:""}`:"Por registar",()=>openForm(t),l.length?"":"off","plus")};
  const once=(t,label,txt)=>{const r=todays(t)[0];return item(t,label,r?txt(r.d):"Por registar",()=>openForm(t,r),r?"":"off",r?"chev":"plus")};
  const w=logs.find(r=>r.type==="weight"),wOld=w&&now-w.ts>=7*864e5;
- const main=el("div",{class:"list"},multi("meal","Apetite"),multi("mood","Humor"),once("water","Água",waterTxt),once("urine","Urina",d=>`${d.count} torrões, ${d.size}`),
+ const main=el("div",{class:"list"},multi("meal","Apetite"),multi("mood","Humor"),once("water","Água",waterTxt),once("urine","Urina",urineTxt),
   item("weight","Peso",w?`${fmt(w.d.kg)} kg · ${dkey(w.ts)===today?"hoje":dmy(w.ts)}${wOld?" · pesar esta semana":""}`:"Por registar",()=>openForm("weight",w&&dkey(w.ts)===today?w:undefined),w&&!wOld?"":wOld?"warn":"off",w&&dkey(w.ts)===today?"chev":"plus"));
  const other=el("div",{class:"list"},item("alert","Ocorrência ou nota","Hipoglicemia, vómito, diarreia, nota",()=>openForm("event"),"warn","plus"),item("lab","Análises","Glicemia ou cetonas, se o vet pedir",()=>openForm("glucose"),"off","plus"));
  const extra=logs.filter(r=>dkey(r.ts)===today&&["event","glucose","ketones","note"].includes(r.type)).map(r=>({r,ph:[]}));
@@ -111,7 +114,8 @@ function renderHist(){
 function period(){const n=+$("days").value,s=new Date();s.setHours(0,0,0,0);s.setDate(s.getDate()-n+1);return{n,from:s.getTime(),rows:logs.filter(r=>r.ts>=s.getTime()).slice().reverse()}}
 function series(rows,type,key){return rows.filter(r=>r.type===type).map(r=>({t:r.ts,v:r.d[key]})).filter(p=>p.v!=null)}
 function stats(p){const c=(f)=>p.rows.filter(f).length,w=series(p.rows,"weight","kg");
- return[["Injeções dadas",c(r=>r.type==="inj"&&r.d.status==="dada")],["Injeções falhadas",c(r=>r.type==="inj"&&r.d.status==="falhada")],["Injeções incertas",c(r=>r.type==="inj"&&r.d.status==="incerta")],["Episódios de hipoglicemia",c(r=>r.type==="event"&&r.d.kind==="hypo")],["Vómitos",c(r=>r.type==="event"&&r.d.kind==="vomit")],["Diarreia",c(r=>r.type==="event"&&r.d.kind==="diarrhea")],["Peso (primeiro → último)",w.length?`${fmt(w[0].v)} → ${fmt(w[w.length-1].v)} kg`:"sem registos"],["Água (registos)",Object.keys(WATER).map(k=>[k,c(r=>r.type==="water"&&r.d.level===k)]).filter(([,q])=>q).map(([k,q])=>`${k}: ${q}`).join(" · ")||"sem registos"]]}
+ const obs=(t,levels)=>levels.map(k=>[k,c(r=>r.type===t&&r.d.level===k)]).filter(([,q])=>q).map(([k,q])=>`${k}: ${q}`).join(" · ")||"sem registos";
+ return[["Injeções dadas",c(r=>r.type==="inj"&&r.d.status==="dada")],["Injeções falhadas",c(r=>r.type==="inj"&&r.d.status==="falhada")],["Injeções incertas",c(r=>r.type==="inj"&&r.d.status==="incerta")],["Episódios de hipoglicemia",c(r=>r.type==="event"&&r.d.kind==="hypo")],["Vómitos",c(r=>r.type==="event"&&r.d.kind==="vomit")],["Diarreia",c(r=>r.type==="event"&&r.d.kind==="diarrhea")],["Peso (primeiro → último)",w.length?`${fmt(w[0].v)} → ${fmt(w[w.length-1].v)} kg`:"sem registos"],["Água (observações)",obs("water",WATER)],["Urina (observações)",obs("urine",URINE)]]}
 function chart(title,pts){if(pts.length<2)return null;const NS="http://www.w3.org/2000/svg",s=(n,a,t)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;return e};
  const W=320,H=130,vs=pts.map(p=>p.v),lo=Math.min(...vs),hi=Math.max(...vs),t0=pts[0].t,t1=pts[pts.length-1].t;
  const x=t=>t1===t0?W/2:34+(W-44)*(t-t0)/(t1-t0),y=v=>hi===lo?H/2:12+(H-34)*(1-(v-lo)/(hi-lo));
@@ -122,7 +126,7 @@ function chart(title,pts){if(pts.length<2)return null;const NS="http://www.w3.or
  tx(0,y(hi)+4,fmt(hi));if(hi!==lo)tx(0,y(lo)+4,fmt(lo));tx(30,H-4,dmy(t0));if(t1!==t0)tx(W-32,H-4,dmy(t1));
  return el("div",{class:"card chart"},el("b",null,title),g)}
 function renderSummary(){const p=period();
- const st=stats(p);$("summary").replaceChildren(el("div",{class:"stats"},st.slice(0,6).map(([a,b])=>el("div",{class:"stat"},el("b",null,String(b)),el("span",null,a)))),el("div",{class:"card"},el("div",{class:"small"},st[6][0]),el("b",null,String(st[6][1]))),el("div",{class:"card"},el("div",{class:"small"},st[7][0]),el("b",null,st[7][1])),
+ const st=stats(p);$("summary").replaceChildren(el("div",{class:"stats"},st.slice(0,6).map(([a,b])=>el("div",{class:"stat"},el("b",null,String(b)),el("span",null,a)))),el("div",{class:"card"},el("div",{class:"small"},st[6][0]),el("b",null,String(st[6][1]))),el("div",{class:"card"},st.slice(7).map(([a,b])=>el("div",null,el("div",{class:"small"},a),el("b",null,b))),el("div",{class:"small"},OBS_NOTE)),
   ...[chart("Peso (kg)",series(p.rows,"weight","kg")),chart("Água em 24 h (ml)",series(p.rows,"water","ml")),chart("Torrões de urina por dia",series(p.rows,"urine","count")),chart("Glicemia (mg/dl)",series(p.rows,"glucose","mgdl"))].filter(Boolean))}
 
 /* ---------- PDF ---------- */
@@ -137,7 +141,7 @@ async function makePdf(){
  line(`Período: ${new Date(p.from).toLocaleDateString("pt-PT")} a ${new Date().toLocaleDateString("pt-PT")}`);
  line(`Insulina: ${cfg.insulin}, ${cfg.conc} U/ml, seringa ${cfg.syringe}, ${fmt(cfg.units)} U às ${cfg.am} e ${cfg.pm}${cfg.confirmed?"":" (dose por confirmar)"}`);
  if(cfg.opened)line("Frasco aberto em "+new Date(cfg.opened+"T12:00").toLocaleDateString("pt-PT"));
- head("Resumo");for(const[a,b]of stats(p))line(`${a}: ${b}`);
+ head("Resumo");for(const[a,b]of stats(p))line(`${a}: ${b}`);line(OBS_NOTE,9);
  const graph=(title,pts)=>{if(pts.length<2)return;y+=3;need(48);line(title,10,true);const vs=pts.map(q=>q.v),lo=Math.min(...vs),hi=Math.max(...vs),t0=pts[0].t,t1=pts[pts.length-1].t,x=t=>30+160*(t1===t0?.5:(t-t0)/(t1-t0)),yy=v=>y+2+28*(hi===lo?.5:1-(v-lo)/(hi-lo));
   doc.setDrawColor(200);doc.line(30,y+31,190,y+31);doc.setDrawColor(31,111,92);doc.setFillColor(31,111,92);pts.forEach((q,i)=>{if(i)doc.line(x(pts[i-1].t),yy(pts[i-1].v),x(q.t),yy(q.v));doc.circle(x(q.t),yy(q.v),.7,"F")});
   doc.setFontSize(8);doc.text(fmt(hi),15,y+4);doc.text(fmt(lo),15,y+31);doc.text(dmy(t0),30,y+36);doc.text(dmy(t1),181,y+36);y+=40};
@@ -174,8 +178,8 @@ function openForm(type,rec,slot){
   parts.push(el("label",null,"Estado"),seg("status",[["dada","Dada"],["falhada","Falhada"],["incerta","Incerta"]],d.status||"dada"),...field("Unidades (U)","units",d.units??cfg.units,nump))}
  if(type==="meal")parts.push(el("label",null,"Quanto comeu"),seg("appetite",same(["nada","pouco","normal","muito"]),d.appetite));
  if(type==="mood")parts.push(el("label",null,"Humor e atividade"),seg("mood",same(["bem-disposto","normal","apático","estranho"]),d.mood));
- if(type==="water")parts.push(el("label",null,"Quanto bebeu, comparado com o habitual"),seg("level",same(Object.keys(WATER)),d.level),...field("Em ml, só se souberem (opcional)","ml",d.ml,{inputmode:"numeric"}));
- if(type==="urine")parts.push(...field("Número de torrões","count",d.count,{...nump,inputmode:"numeric"}),el("label",null,"Tamanho"),seg("size",same(["pequenos","normais","grandes"]),d.size||"normais"));
+ if(type==="water")parts.push(el("label",null,"Quanta água bebeu"),seg("level",same(WATER),d.level));
+ if(type==="urine")parts.push(el("label",null,"Quanta urina"),seg("level",same(URINE),d.level),...field("Número de torrões, só se souberem (opcional)","count",d.count,{inputmode:"numeric"}));
  if(type==="weight")parts.push(...field("Peso (kg)","kg",d.kg,nump));
  if(type==="event"){const signs=el("div",null,el("label",null,"Sinais observados"),seg("signs",same(HYPO),d.signs,true),...field("O que se fez","done",d.done));
   const vis=k=>signs.classList.toggle("hidden",k!=="hypo");
@@ -189,7 +193,7 @@ function openForm(type,rec,slot){
  parts.push(...field("Data e hora","when",local(rec?rec.ts:Date.now()),{type:"datetime-local"}),...field("Nota","note",rec?.note,{tag:"textarea",rows:2}));
  const msg=el("div",{class:"banner bad hidden",style:"margin-top:12px"});const say=t=>{msg.textContent=t;msg.classList.remove("hidden");msg.scrollIntoView({block:"nearest"})};
  const save=el("button",{class:"pri",on:{click:async()=>{
-   const data=collect(kind,say);if(!data)return;
+   const data=collect(kind,say,d);if(!data)return;
    const ts=new Date(draft.when).getTime();if(!ts){say("Falta a data e hora.");return}
    if(ts>Date.now()+6e5){say("A data está no futuro.");return}
    save.disabled=true;save.textContent="A guardar…";
@@ -225,14 +229,16 @@ function openPhotos(files){
  sh.showModal();sh.scrollTop=0}
 $("cam").addEventListener("click",()=>{if(!logsReady){alertBox(semDados());return}$("pick").click()});
 $("pick").addEventListener("change",e=>{const f=[...e.target.files];e.target.value="";if(f.length)openPhotos(f)});
-function collect(type,say){const x=draft,bad=t=>{say(t);return null};
+function collect(type,say,old={}){const x=draft,bad=t=>{say(t);return null};
  const n=(k,max,label)=>{const v=num(x[k]);return v==null||v<0||v>max?bad("Valor inválido: "+label+"."):v};
  switch(type){
   case"inj":{if(x.status==="falhada")return{status:x.status,conc:cfg.conc};const u=n("units",10,"unidades (máximo 10)");return u==null?null:{status:x.status,units:u,conc:cfg.conc}}
   case"meal":return x.appetite?{appetite:x.appetite}:bad("Escolha o apetite.");
   case"mood":return x.mood?{mood:x.mood}:bad("Escolha o humor.");
-  case"water":{if(String(x.ml).trim()==="")return x.level?{level:x.level}:bad("Escolha quanto bebeu.");const v=n("ml",3000,"água");return v==null?null:x.level?{level:x.level,ml:v}:{ml:v}}
-  case"urine":{const v=n("count",30,"torrões");return v==null?null:{count:v,size:x.size}}
+  /* ao editar um registo antigo sem escolher nível, os valores antigos mantêm-se */
+  case"water":return x.level||old.ml!=null?{...old,...(x.level&&{level:x.level})}:bad("Escolha quanta água.");
+  case"urine":{const c=String(x.count).trim()===""?null:n("count",30,"torrões");if(String(x.count).trim()!==""&&c==null)return null;
+   if(!x.level&&c==null)return bad("Escolha quanta urina.");return{...(x.level&&{level:x.level}),...(c!=null&&{count:c}),...(!x.level&&old.size&&{size:old.size})}}
   case"weight":{const v=n("kg",20,"peso");return v==null?null:{kg:v}}
   case"event":return!x.kind?bad("Escolha o tipo."):x.kind==="other"&&!x.note.trim()?bad("Escreva a nota."):{kind:x.kind,signs:x.kind==="hypo"?x.signs:[],done:x.kind==="hypo"?x.done.trim():""};
   case"glucose":{const v=n("mgdl",900,"glicemia");return v==null?null:{mgdl:v,device:x.device.trim()}}
@@ -286,4 +292,8 @@ $("loginForm").addEventListener("submit",async e=>{e.preventDefault();const m=$(
  try{await enter(await store.signIn($("email").value.trim(),$("pass").value))}
  catch(x){m.textContent=x.status===400?"Email ou palavra-passe errados.":"Não foi possível entrar. Verifique a ligação.";m.classList.remove("hidden")}
  b.disabled=false});
+/* o iPhone pode reabrir uma cópia guardada: se houver versão nova publicada, recarrega */
+const VERSION=(document.querySelector('script[src^="app.js"]').getAttribute("src").split("v=")[1])||"";
+async function checkVersion(){try{const t=await(await fetch("./",{cache:"reload"})).text(),m=t.match(/app\.js\?v=(\w+)/);if(m&&m[1]!==VERSION&&!$("sheet").open)location.reload()}catch(e){}}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVersion()});checkVersion();
 (async()=>{const u=await store.user();u?enter(u):showLogin(true)})();
