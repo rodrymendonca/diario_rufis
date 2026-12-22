@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https://ohqfdynzszoqowqwjiux.supabase.co wss://ohqfdynzszoqowqwjiux.supabase.co">
+<meta name="robots" content="noindex">
+<title>Diário do Rufis</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rufis">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body class="out">
+<div id="login" class="hidden">
+  <h1>Diário do Rufis</h1>
+  <form id="loginForm">
+    <label for="email">Email</label><input id="email" type="email" autocomplete="username" required>
+    <label for="pass">Palavra-passe</label><input id="pass" type="password" autocomplete="current-password" required>
+    <button class="pri" type="submit">Entrar</button>
+    <div id="loginMsg" class="banner bad hidden" role="alert"></div>
+  </form>
+</div>
+<main>
+<header><div><div class="date" id="date"></div><h1 id="title">Rufis</h1></div>
+<svg class="cat" aria-hidden="true" viewBox="18 4 98 124" fill="currentColor">
+<path d="M37 8 C41 13 46 19 49 23 C53 22 59 22 63 23 C66 19 71 13 75 8 C78 16 79 25 78 32 C81 37 81 45 77 50 C74 54 71 56 69 59 C69 66 76 71 81 80 C88 92 89 108 82 117 C79 121 74 123 68 123 L44 123 C38 123 30 121 27 114 C22 103 24 90 31 80 C36 72 43 66 43 59 C41 56 38 54 35 50 C31 45 31 37 34 32 C33 25 34 16 37 8 Z"/>
+<path d="M74 118 C90 124 106 118 108 104 C110 92 100 88 100 78 C100 72 104 68 108 69" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"/>
+</svg>
+</header>
+<div id="status" class="banner">A ligar aos registos…</div>
+<section id="v-hoje">
+  <div id="alerts"></div>
+  <div class="cols">
+    <div>
+      <div id="inj"></div>
+      <details class="hypo" id="hypo"><summary><span class="ic bad" data-i="alert"></span>Hipoglicemia: o que fazer</summary>
+        <p>Sinais: apatia, sonolência, comportamento estranho, andar descoordenado, fraqueza, tremores, convulsões.</p>
+        <ol>
+          <li>Se está consciente e come: dar comida e ligar ao vet.</li>
+          <li>Se não quer comer, treme ou responde mal: esfregar xarope de glicose ou de milho nas gengivas, sem meter os dedos na boca, e ir de imediato ao vet.</li>
+          <li>Não dar mais insulina até o vet dizer.</li>
+        </ol>
+        <p id="hypoCfg"></p>
+      </details>
+    </div>
+    <div><h2>Cuidados de hoje</h2><div id="care"></div></div>
+  </div>
+</section>
+<section id="v-hist" class="narrow hidden"><div id="hist"></div><button id="more">Mostrar mais dias</button></section>
+<section id="v-rel" class="narrow hidden">
+  <div class="card">
+    <label for="days" style="margin-top:0">Período</label>
+    <select id="days"><option value="7">Últimos 7 dias</option><option value="14" selected>Últimos 14 dias</option><option value="30">Últimos 30 dias</option><option value="90">Últimos 90 dias</option></select>
+    <div class="actions" style="position:static"><button class="pri" id="pdf">Guardar PDF para o vet</button></div>
+    <div class="small" id="pdfMsg"></div>
+    <button id="share" class="pri hidden" style="width:100%;margin-top:10px">Partilhar ou guardar o PDF</button>
+  </div>
+  <div id="summary"></div>
+</section>
+<section id="v-def" class="narrow hidden"><div class="card" id="cfg"></div></section>
+</main>
+<nav>
+  <button data-v="hoje" class="on"><span data-i="home"></span>Hoje</button>
+  <button data-v="hist"><span data-i="list"></span>Histórico</button>
+  <button id="cam" aria-label="Juntar foto"><span class="o" data-i="camera"></span>Foto</button>
+  <button data-v="rel"><span data-i="doc"></span>Vet</button>
+  <button data-v="def"><span data-i="gear"></span>Ajustes</button>
+</nav>
+<input type="file" id="pick" accept="image/*" multiple class="hidden">
+<dialog id="sheet"></dialog>
+<dialog id="big"></dialog>
+
+<script src="vendor/supabase.js"></script>
+<script src="vendor/jspdf.umd.min.js"></script>
+<script src="config.js"></script>
+<script src="store.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
