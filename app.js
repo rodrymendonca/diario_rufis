@@ -170,7 +170,7 @@ function openForm(type,rec,slot){
    parts.push(banner("","Atraso de mais de 2 h ou dúvida se a dose entrou: não compensar nem repetir; falar com o vet."))}
   parts.push(el("label",null,"Estado"),seg("status",[["dada","Dada"],["falhada","Falhada"],["incerta","Incerta"]],d.status||"dada"),...field("Unidades (U)","units",d.units??cfg.units,nump))}
  if(type==="meal")parts.push(el("label",null,"Quanto comeu"),seg("appetite",same(["nada","pouco","normal","muito"]),d.appetite));
- if(type==="mood")parts.push(el("label",null,"Humor e atividade"),seg("mood",same(["normal","apático","estranho"]),d.mood));
+ if(type==="mood")parts.push(el("label",null,"Humor e atividade"),seg("mood",same(["bem-disposto","normal","apático","estranho"]),d.mood));
  if(type==="water")parts.push(...field("Água bebida em 24 h, em ml (posto menos sobra)","ml",d.ml,{...nump,inputmode:"numeric"}));
  if(type==="urine")parts.push(...field("Número de torrões","count",d.count,{...nump,inputmode:"numeric"}),el("label",null,"Tamanho"),seg("size",same(["pequenos","normais","grandes"]),d.size||"normais"));
  if(type==="weight")parts.push(...field("Peso (kg)","kg",d.kg,nump));
