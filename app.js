@@ -86,11 +86,12 @@ function renderInj(now,cur){
 }
 function renderCare(now){
  const today=dkey(now),todays=t=>logs.filter(r=>r.type===t&&dkey(r.ts)===today);
- const multi=(t,label)=>{const l=todays(t);const v=l[0]&&(t==="meal"?l[0].d.appetite:l[0].d.mood);return item(t,label,l.length?`${v} às ${hm(l[0].ts)}${l.length>1?` · ${l.length} registos`:""}`:"Por registar",()=>openForm(t),l.length?"":"off","plus")};
+ const VALUE={meal:d=>d.appetite,mood:d=>d.mood,water:waterTxt,urine:urineTxt};
+ /* várias entradas por dia: mostra a última e quantas há; tocar acrescenta outra (corrigir é no Histórico) */
+ const multi=(t,label)=>{const l=todays(t);return item(t,label,l.length?`${VALUE[t](l[0].d)} às ${hm(l[0].ts)}${l.length>1?` · ${l.length} registos`:""}`:"Por registar",()=>openForm(t),l.length?"":"off","plus")};
  const plays=todays("play"),played=item("play","Brincadeiras",plays.length?`${PLAY.filter(a=>plays.some(r=>r.d.acts.includes(a))).map(actName).join(", ")}${plays.length>1?` · ${plays.length} registos`:""}`:"Por registar",()=>openForm("play"),plays.length?"":"off","plus");
- const once=(t,label,txt)=>{const r=todays(t)[0];return item(t,label,r?txt(r.d):"Por registar",()=>openForm(t,r),r?"":"off",r?"chev":"plus")};
  const w=logs.find(r=>r.type==="weight"),wOld=w&&now-w.ts>=7*864e5;
- const main=el("div",{class:"list"},multi("meal","Apetite"),multi("mood","Humor"),played,once("water","Água",waterTxt),once("urine","Urina",urineTxt),
+ const main=el("div",{class:"list"},multi("meal","Apetite"),multi("mood","Humor"),played,multi("water","Água"),multi("urine","Urina"),
   item("weight","Peso",w?`${fmt(w.d.kg)} kg · ${dkey(w.ts)===today?"hoje":dmy(w.ts)}${wOld?" · pesar esta semana":""}`:"Por registar",()=>openForm("weight",w&&dkey(w.ts)===today?w:undefined),w&&!wOld?"":wOld?"warn":"off",w&&dkey(w.ts)===today?"chev":"plus"));
  const other=el("div",{class:"list"},item("alert","Ocorrência ou nota","Hipoglicemia, vómito, diarreia, nota",()=>openForm("event"),"warn","plus"),item("lab","Análises","Glicemia ou cetonas, se o vet pedir",()=>openForm("glucose"),"off","plus"));
  const extra=logs.filter(r=>dkey(r.ts)===today&&["event","glucose","ketones","note"].includes(r.type)).map(r=>({r,ph:[]}));

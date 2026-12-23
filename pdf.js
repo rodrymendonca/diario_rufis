@@ -132,7 +132,10 @@ const buildReport=(()=>{
     if(h){stroke(INK,.5);doc.rect(x-2,yy-2.1,4,4.2)}return mark(x,yy,h?"H":l.some(r=>r.d.kind==="vomit")?"V":l.some(r=>r.d.kind==="diarrhea")?"D":"n",true)}
    if(key==="play"){const l=of(d,"play");if(!l.length)return none(x,yy);
     font(5.5,true);return text(PLAY.filter(([k])=>l.some(r=>r.d.acts.includes(k))).map(([,c])=>c).join(""),x,yy+1,{align:"center"})}
-   const s=SCALE[key],r=lastOf(d,key);if(!r)return none(x,yy);const v=r.d[s.key];
+   const s=SCALE[key];let r=lastOf(d,key);if(!r)return none(x,yy);
+   /* água e urina têm várias observações por dia: mostra a maior; "não vi/não sei" só conta se não houver outra */
+   if(key==="water"||key==="urine"){const h=of(d,key).filter(q=>s.bar[q.d[s.key]]!=null).sort((a,b)=>s.bar[a.d[s.key]]-s.bar[b.d[s.key]]).pop();if(h)r=h}
+   const v=r.d[s.key];
    if(s.letter)return mark(x,yy,s.letter[v]||"?",v!=="normal");
    if(v===s.unseen)return mark(x,yy,"?",false);
    if(s.bar[v]==null){stroke(INK,.3);return doc.circle(x,yy,1,"S")}
@@ -158,7 +161,7 @@ const buildReport=(()=>{
   key((a,b)=>{bars(a,b,1);bars(a+4,b,2);bars(a+8,b,3)},"apetite, água e urina: pouco, normal, muito",78,13);
   key((a,b)=>bars(a,b,0),"não comeu",26);key(()=>{},"círculo: só medida",30,0);
   line();font(7.5,false,MUT);text("Humor: B bem-disposto, N normal, A apático, E estranho.",M,y+1.2);
-  y+=4.2;text("Ocorrências: H hipoglicemia, V vómito, D diarreia, n nota. Várias entradas no mesmo dia: mostra a última.",M,y+1.2);
+  y+=4.2;text("Ocorrências: H hipoglicemia, V vómito, D diarreia, n nota. Várias no dia: água e urina mostram a maior; o resto, a última.",M,y+1.2);
   y+=4.2;text("Brincadeiras: C correr, P patinhas, A arranhar (junta todas as do dia).",M,y+1.2);
   y+=8;
 
