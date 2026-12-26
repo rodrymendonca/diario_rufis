@@ -87,16 +87,16 @@ function renderInj(now,cur){
 function renderCare(now){
  const today=dkey(now),todays=t=>logs.filter(r=>r.type===t&&dkey(r.ts)===today);
  const VALUE={meal:d=>d.appetite,mood:d=>d.mood,water:waterTxt,urine:urineTxt};
- /* várias entradas por dia: mostra a última e quantas há; tocar acrescenta outra (corrigir é no Histórico) */
+ /* várias entradas por dia: mostra a última e quantas há; tocar acrescenta outra (alterar e apagar é em "Registos de hoje") */
  const multi=(t,label)=>{const l=todays(t),c=camHoje(t,today);return item(t,label,l.length?`${VALUE[t](l[0].d)} às ${hm(l[0].ts)}${l.length>1?` · ${l.length} registos`:""}${c?" · "+c:""}`:c||"Por registar",()=>openForm(t),l.length||c?"":"off","plus")};
  const plays=todays("play"),played=item("play","Brincadeiras",plays.length?`${PLAY.filter(a=>plays.some(r=>r.d.acts.includes(a))).map(actName).join(", ")}${plays.length>1?` · ${plays.length} registos`:""}`:"Por registar",()=>openForm("play"),plays.length?"":"off","plus");
  const w=logs.find(r=>r.type==="weight"),wOld=w&&now-w.ts>=7*864e5;
  const main=el("div",{class:"list"},multi("meal","Apetite"),multi("mood","Humor"),played,multi("water","Água"),multi("urine","Urina"),
   item("weight","Peso",w?`${fmt(w.d.kg)} kg · ${dkey(w.ts)===today?"hoje":dmy(w.ts)}${wOld?" · pesar esta semana":""}`:"Por registar",()=>openForm("weight",w&&dkey(w.ts)===today?w:undefined),w&&!wOld?"":wOld?"warn":"off",w&&dkey(w.ts)===today?"chev":"plus"));
  const other=el("div",{class:"list"},item("alert","Ocorrência ou nota","Hipoglicemia, vómito, diarreia, nota",()=>openForm("event"),"warn","plus"),item("lab","Análises","Glicemia ou cetonas, se o vet pedir",()=>openForm("glucose"),"off","plus"));
- const extra=logs.filter(r=>dkey(r.ts)===today&&["event","glucose","ketones","note"].includes(r.type)).map(r=>({r,ph:[]}));
- const allPh=logs.filter(r=>dkey(r.ts)===today).flatMap(photosOf);
- $("care").replaceChildren(main,other,extra.length?el("div",{class:"list"},extra.map(entry)):"",allPh.length?el("div",null,el("div",{class:"day"},"Fotos de hoje"),thumbs(allPh,"free")):"");
+ /* tudo o que foi registado hoje, por qualquer pessoa: tocar abre para alterar ou apagar */
+ const done=groupDay(logs.filter(r=>dkey(r.ts)===today));
+ $("care").replaceChildren(main,other,done.length?el("div",null,el("h2",null,"Registos de hoje"),el("p",{class:"small",style:"margin:-4px 4px 10px"},"Toque num registo para o alterar ou apagar."),el("div",{class:"list"},done.map(entry))):"");
 }
 function render(){
  const now=Date.now(),cur=currentSlot(now);
