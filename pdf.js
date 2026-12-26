@@ -24,7 +24,7 @@ const buildReport=(()=>{
   water:{name:"Água",key:"level",levels:["pouca","normal","muita"],unseen:"não vi",bar:{pouca:1,normal:2,muita:3,menos:1,mais:3,"muito mais":3}},
   urine:{name:"Urina",key:"level",levels:["pouca","normal","muita"],unseen:"não sei",bar:{pouca:1,normal:2,muita:3}},
   mood:{name:"Humor",key:"mood",levels:["bem-disposto","normal","apático","estranho"],letter:{"bem-disposto":"B",normal:"N","apático":"A",estranho:"E"}}};
- const PLAY=[["correr","C"],["fazer patinhas","P"],["arranhar","A"]];
+ const PLAY=[["correr","C"],["fazer patinhas","P"],["arranhar","A"],["ronronar","R"]];
  const actName=a=>a==="fazer patinhas"?"patinhas":a;
  const waterTxt=d=>[{menos:"menos que o habitual",mais:"mais que o habitual","muito mais":"muito mais que o habitual"}[d.level]||d.level,d.ml!=null?num(d.ml)+" ml":""].filter(Boolean).join(", ");
  const urineTxt=d=>[d.level,d.count!=null?d.count+" torrões":"",d.size].filter(Boolean).join(", ");
@@ -162,7 +162,7 @@ const buildReport=(()=>{
   key((a,b)=>bars(a,b,0),"não comeu",26);key(()=>{},"círculo: só medida",30,0);
   line();font(7.5,false,MUT);text("Humor: B bem-disposto, N normal, A apático, E estranho.",M,y+1.2);
   y+=4.2;text("Ocorrências: H hipoglicemia, V vómito, D diarreia, n nota. Várias no dia: água e urina mostram a maior; o resto, a última.",M,y+1.2);
-  y+=4.2;text("Brincadeiras: C correr, P patinhas, A arranhar (junta todas as do dia).",M,y+1.2);
+  y+=4.2;text("Brincadeiras: C correr, P patinhas, A arranhar, R ronronar (junta todas as do dia).",M,y+1.2);
   y+=8;
 
   /* ---------- gráficos (só com 2 ou mais valores) ---------- */
