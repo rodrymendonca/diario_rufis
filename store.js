@@ -55,6 +55,8 @@ const store=(()=>{
   save:(id,body)=>after(sb.from("log").upsert(row(id,body))),
   remove:id=>after(sb.from("log").delete().eq("id",id)),
   /* primeiro o registo, depois a imagem: assim nunca fica um registo sem imagem */
+  /* select() para detetar uma alteração que as regras da base de dados tenham ignorado */
+  async updateCam(id,patch){if(!ok(await sb.from("camara").update(patch).eq("id",id).select("id")).length)throw new Error("não alterado");await refresh()},
   async removeCam(r){ok(await sb.from("camara").delete().eq("id",r.id));await sb.storage.from("fotos").remove([r.foto]);await refresh()},
   saveConfig:data=>after(sb.from("config").upsert({id:"main",data,updated_at:new Date().toISOString()})),
   async upload(blob){const path=crypto.randomUUID()+".jpg";ok(await sb.storage.from("fotos").upload(path,blob,{contentType:"image/jpeg"}));return path},

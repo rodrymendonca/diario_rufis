@@ -95,8 +95,8 @@ function renderCare(now){
   item("weight","Peso",w?`${fmt(w.d.kg)} kg · ${dkey(w.ts)===today?"hoje":dmy(w.ts)}${wOld?" · pesar esta semana":""}`:"Por registar",()=>openForm("weight",w&&dkey(w.ts)===today?w:undefined),w&&!wOld?"":wOld?"warn":"off",w&&dkey(w.ts)===today?"chev":"plus"));
  const other=el("div",{class:"list"},item("alert","Ocorrência ou nota","Hipoglicemia, vómito, diarreia, nota",()=>openForm("event"),"warn","plus"),item("lab","Análises","Glicemia ou cetonas, se o vet pedir",()=>openForm("glucose"),"off","plus"));
  /* tudo o que foi registado hoje, por qualquer pessoa: tocar abre para alterar ou apagar */
- const done=groupDay(logs.filter(r=>dkey(r.ts)===today));
- $("care").replaceChildren(main,other,done.length?el("div",null,el("h2",null,"Registos de hoje"),el("p",{class:"small",style:"margin:-4px 4px 10px"},"Toque num registo para o alterar ou apagar."),el("div",{class:"list"},done.map(entry))):"");
+ const done=[...groupDay(logs.filter(r=>dkey(r.ts)===today)).map(x=>({ts:x.r.ts,n:entry(x)})),...cam.filter(r=>CAM[r.acao]&&dkey(r.ts)===today).map(r=>({ts:r.ts,n:camEntry(r)}))].sort((a,b)=>b.ts-a.ts);
+ $("care").replaceChildren(main,other,done.length?el("div",null,el("h2",null,"Registos de hoje"),el("p",{class:"small",style:"margin:-4px 4px 10px"},"Toque num registo para o alterar ou apagar."),el("div",{class:"list"},done.map(x=>x.n))):"");
 }
 function render(){
  const now=Date.now(),cur=currentSlot(now);

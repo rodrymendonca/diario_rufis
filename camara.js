@@ -1,5 +1,5 @@
 "use strict";
-/* Separador Câmara: o que a câmara da cozinha viu o Rufis fazer. Só mostra; quem escreve é o programa no Mac.
+/* Separador Câmara: o que a câmara da cozinha viu o Rufis fazer. Quem cria os registos é o programa no Mac; na app podem ser confirmados, corrigidos ou apagados.
    Aparece também no Hoje e no Histórico, e numa secção própria do relatório para o vet; os dados ficam à parte dos registos feitos à mão. */
 const CAM={bebeu:["Bebeu","water","Vezes que bebeu"],comeu:["Comeu","meal","Vezes que comeu"],caixa:["Foi à caixa","urine","Idas à caixa"]};
 let camDays=2;
@@ -14,7 +14,14 @@ function camHoje(tipo,dia){const l=cam.filter(r=>r.acao===CAM_DE[tipo]&&dkey(r.t
 /* resumo do período no separador Vet */
 const camResumo=from=>{const l=cam.filter(r=>r.ts>=from);return Object.keys(CAM).map(k=>[k,l.filter(r=>r.acao===k).length]).filter(([,n])=>n).map(([k,n])=>`${CAM[k][0].toLowerCase()}: ${n}${k==="caixa"?" (provável)":""}`).join(" · ")||"sem registos"};
 function camPhoto(r){const b=$("big");
+ const msg=el("div",{class:"banner bad hidden"});
+ /* corrigir o que a câmara viu: confirmar, mudar a ação ou apagar */
+ const fix=patch=>async()=>{try{await store.updateCam(r.id,patch);b.close()}catch(_){msg.textContent="Não foi possível guardar. Verifique a ligação.";msg.classList.remove("hidden")}};
  b.replaceChildren(photoImg(r.foto,{alt:CAM[r.acao][0]}),el("p",{class:"small"},`${CAM[r.acao][0]} · ${dmy(r.ts)} ${camSub(r)}`),
+  r.certo?"":el("button",{class:"pri",style:"width:100%",on:{click:fix({certo:true})}},`Confirmar: ${CAM[r.acao][0].toLowerCase()}`),
+  el("label",null,"Afinal foi outra coisa"),
+  el("div",{class:"seg"},Object.entries(CAM).filter(([k])=>k!==r.acao).map(([k,v])=>el("button",{on:{click:fix({acao:k,certo:true})}},v[0]))),
+  msg,
   el("div",{class:"actions"},
    el("button",{class:"bad",on:{click:async e=>{const x=e.currentTarget;if(!x.dataset.sure){x.dataset.sure=1;x.textContent="Confirmar apagar";return}try{await store.removeCam(r);b.close()}catch(_){x.textContent="Não foi possível apagar"}}}},"Não é isto, apagar"),
    el("button",{class:"pri",on:{click:()=>b.close()}},"Fechar")));b.showModal()}
