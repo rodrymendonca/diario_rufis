@@ -14,7 +14,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="app.css?v=20261223a">
+<link rel="stylesheet" href="app.css?v=20261226a">
 </head>
 <body class="out">
 <div id="login" class="hidden">
@@ -53,6 +53,7 @@
   </div>
 </section>
 <section id="v-hist" class="narrow hidden"><div id="hist"></div><button id="more">Mostrar mais dias</button></section>
+<section id="v-cam" class="narrow hidden"><div id="camara"></div><button id="camMore" class="hidden">Mostrar mais dias</button></section>
 <section id="v-rel" class="narrow hidden">
   <div class="card">
     <label for="days" style="margin-top:0">Período</label>
@@ -69,6 +70,7 @@
   <button data-v="hoje" class="on"><span data-i="home"></span>Hoje</button>
   <button data-v="hist"><span data-i="list"></span>Histórico</button>
   <button id="cam" aria-label="Juntar foto"><span class="o" data-i="camera"></span>Foto</button>
+  <button data-v="cam"><span data-i="eye"></span>Câmara</button>
   <button data-v="rel"><span data-i="doc"></span>Vet</button>
   <button data-v="def"><span data-i="gear"></span>Ajustes</button>
 </nav>
@@ -78,9 +80,10 @@
 
 <script src="vendor/supabase.js"></script>
 <script src="vendor/jspdf.umd.min.js"></script>
-<script src="config.js?v=20261223a"></script>
-<script src="store.js?v=20261223a"></script>
-<script src="pdf.js?v=20261223a"></script>
-<script src="app.js?v=20261223a"></script>
+<script src="config.js?v=20261226a"></script>
+<script src="store.js?v=20261226a"></script>
+<script src="pdf.js?v=20261226a"></script>
+<script src="camara.js?v=20261226a"></script>
+<script src="app.js?v=20261226a"></script>
 </body>
 </html>

@@ -20,7 +20,7 @@ const slotName=s=>s==="am"?"manhã":"noite";
 const PLAY=["correr","fazer patinhas","arranhar"];
 /* o valor guardado continua "fazer patinhas"; mostra-se "patinhas" */
 const actName=a=>a==="fazer patinhas"?"patinhas":a;
-const ICONS={play:'<circle cx="11" cy="11" r="8"/><path d="M4 8c5 0 11 5 12 11M7 4.500c5 1 10 6 11.500 11M3.500 13c3 0 6 2.500 7 6M19 17c1 2 0 3.500 2 4"/>',home:'<path d="M3 11.5 12 4l9 7.5M5.5 10v10h13V10"/>',list:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',doc:'<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/>',gear:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',inj:'<path d="m14 4 6 6M17 7l-9.500 9.500-3 .500.500-3L14.500 4.500M9 12l3 3M4.500 19.500 3 21"/>',meal:'<path d="M3 11h18c0 5-4 8-9 8s-9-3-9-8ZM8 7c0-1.500 1-1.500 1-3M13 7c0-1.500 1-1.500 1-3"/>',mood:'<circle cx="12" cy="12" r="9"/><path d="M8.500 14.500c1 1.200 2.200 1.700 3.500 1.700s2.500-.500 3.500-1.700M9 9.500h.01M15 9.500h.01"/>',water:'<path d="M12 3s6 6.500 6 11a6 6 0 0 1-12 0c0-4.500 6-11 6-11Z"/>',urine:'<path d="M4 9h16l-1.500 10h-13zM4 9l2-4h12l2 4M9 14h.01M13 15.500h.01M15 13h.01"/>',weight:'<path d="M5 8h14l2 12H3z"/><circle cx="12" cy="6" r="2.500"/>',alert:'<path d="M12 4 2.500 20h19zM12 10v4M12 17h.01"/>',lab:'<path d="M10 3h4M11 3v6l-6 10a1.500 1.500 0 0 0 1.300 2h11.400a1.500 1.500 0 0 0 1.300-2L13 9V3M8 15h8"/>',note:'<path d="M5 4h14v16H5zM9 9h6M9 13h6"/>',plus:'<path d="M12 5v14M5 12h14"/>',chev:'<path d="m9 5 7 7-7 7"/>'};
+const ICONS={eye:'<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/>',play:'<circle cx="11" cy="11" r="8"/><path d="M4 8c5 0 11 5 12 11M7 4.500c5 1 10 6 11.500 11M3.500 13c3 0 6 2.500 7 6M19 17c1 2 0 3.500 2 4"/>',home:'<path d="M3 11.5 12 4l9 7.5M5.5 10v10h13V10"/>',list:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',doc:'<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/>',gear:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',inj:'<path d="m14 4 6 6M17 7l-9.500 9.500-3 .500.500-3L14.500 4.500M9 12l3 3M4.500 19.500 3 21"/>',meal:'<path d="M3 11h18c0 5-4 8-9 8s-9-3-9-8ZM8 7c0-1.500 1-1.500 1-3M13 7c0-1.500 1-1.500 1-3"/>',mood:'<circle cx="12" cy="12" r="9"/><path d="M8.500 14.500c1 1.200 2.200 1.700 3.500 1.700s2.500-.500 3.500-1.700M9 9.500h.01M15 9.500h.01"/>',water:'<path d="M12 3s6 6.500 6 11a6 6 0 0 1-12 0c0-4.500 6-11 6-11Z"/>',urine:'<path d="M4 9h16l-1.500 10h-13zM4 9l2-4h12l2 4M9 14h.01M13 15.500h.01M15 13h.01"/>',weight:'<path d="M5 8h14l2 12H3z"/><circle cx="12" cy="6" r="2.500"/>',alert:'<path d="M12 4 2.500 20h19zM12 10v4M12 17h.01"/>',lab:'<path d="M10 3h4M11 3v6l-6 10a1.500 1.500 0 0 0 1.300 2h11.400a1.500 1.500 0 0 0 1.300-2L13 9V3M8 15h8"/>',note:'<path d="M5 4h14v16H5zM9 9h6M9 13h6"/>',plus:'<path d="M12 5v14M5 12h14"/>',chev:'<path d="m9 5 7 7-7 7"/>'};
 function icon(n,cls){const s=document.createElementNS("http://www.w3.org/2000/svg","svg");s.setAttribute("class","i "+(cls||""));s.setAttribute("viewBox","0 0 24 24");s.setAttribute("aria-hidden","true");s.innerHTML=ICONS[n];return s}
 const ICON_OF={inj:"inj",meal:"meal",mood:"mood",play:"play",water:"water",urine:"urine",weight:"weight",event:"alert",glucose:"lab",ketones:"lab",note:"note",photo:"camera"};
 const CAT_OF={Comida:"meal","Água":"water",Areia:"urine","Peso na balança":"weight",Seringa:"inj",Comportamento:"mood",Brincadeiras:"play"};
@@ -252,10 +252,11 @@ function renderCfg(){
   el("button",{class:"link",on:{click:async e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Tocar outra vez para sair";return}await store.signOut();location.reload()}}},"Terminar sessão"))}
 
 /* ---------- boot ---------- */
-const TITLES={hoje:"Rufis",hist:"Histórico",rel:"Para o vet",def:"Ajustes"};
-function show(v){for(const s of["hoje","hist","rel","def"])$("v-"+s).classList.toggle("hidden",s!==v);document.querySelectorAll("nav button[data-v]").forEach(b=>b.classList.toggle("on",b.dataset.v===v));$("title").textContent=TITLES[v];scrollTo(0,0)}
+const TITLES={hoje:"Rufis",hist:"Histórico",cam:"Câmara",rel:"Para o vet",def:"Ajustes"};
+function show(v){for(const s of["hoje","hist","cam","rel","def"])$("v-"+s).classList.toggle("hidden",s!==v);document.querySelectorAll("nav button[data-v]").forEach(b=>b.classList.toggle("on",b.dataset.v===v));$("title").textContent=TITLES[v];scrollTo(0,0)}
 document.querySelectorAll("nav button[data-v]").forEach(b=>b.addEventListener("click",()=>show(b.dataset.v)));
 $("more").addEventListener("click",()=>{histDays+=30;renderHist()});
+$("camMore").addEventListener("click",()=>{camDays+=3;renderCam(cam)});
 $("days").addEventListener("change",renderSummary);
 let pdfFile=null;
 $("days").addEventListener("change",()=>{pdfFile=null;$("share").classList.add("hidden");$("pdfMsg").textContent=""});
@@ -266,12 +267,12 @@ $("pdf").addEventListener("click",async()=>{const m=$("pdfMsg");if(!logsReady){m
 $("share").addEventListener("click",async()=>{if(!pdfFile)return;
  if(navigator.canShare&&navigator.canShare({files:[pdfFile]})){try{await navigator.share({files:[pdfFile]});return}catch(e){if(e.name==="AbortError")return}}
  const u=URL.createObjectURL(pdfFile);el("a",{href:u,download:pdfFile.name}).click();setTimeout(()=>URL.revokeObjectURL(u),60000)});
-renderCfg();render();setInterval(render,60000);
+renderCfg();render();renderCam([]);setInterval(render,60000);
 
-let started=false,problem="";
+let started=false,problem="",cam=[];
 const semDados=()=>problem||"Os registos ainda estão a carregar.";
 function onData(data){
- problem="";logs=data.logs;names=data.names;if(data.cfg){cfg={...DEF,...data.cfg}}cfgReady=true;logsReady=true;
+ problem="";logs=data.logs;if(data.cam&&JSON.stringify(data.cam)!==JSON.stringify(cam)){cam=data.cam;renderCam(cam)}names=data.names;if(data.cfg){cfg={...DEF,...data.cfg}}cfgReady=true;logsReady=true;
  $("status").classList.add("hidden");if(!$("cfg").contains(document.activeElement))renderCfg();render()}
 function onError(e){const st=$("status");
  problem=e&&e.code==="no-access"?"Esta conta ainda não tem acesso aos registos do Rufis.":"Sem ligação aos registos. Os dados podem estar desatualizados.";

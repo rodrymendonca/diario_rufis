@@ -43,7 +43,7 @@ svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .hypo summary::-webkit-details-marker{display:none}
 .hypo p,.hypo ol{font-size:15px}.hypo ol{padding-left:20px}.hypo li{margin-bottom:6px}
 .hypo a{color:var(--acc);font-weight:600}
-nav{position:fixed;z-index:2;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);align-items:end;background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+nav{position:fixed;z-index:2;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(6,1fr);align-items:end;background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
 nav button{display:flex;flex-direction:column;align-items:center;gap:2px;background:none;padding:4px;font-size:11px;font-weight:600;color:var(--mut)}
 nav button.on{color:var(--acc)}
 nav button#cam{color:var(--mut)}
@@ -63,6 +63,7 @@ input.num{font-size:32px;font-weight:700;text-align:center;font-variant-numeric:
 .seg{display:flex;flex-wrap:wrap;gap:8px}.seg button{flex:1 1 auto}.seg button.on{background:var(--acc);color:var(--accink);font-weight:600}
 .thumbs{display:flex;gap:8px;flex-wrap:wrap;padding:0 16px 12px 64px}.thumbs.free{padding:12px 0 0}
 .thumbs img{width:68px;height:68px;object-fit:cover;border-radius:12px;cursor:pointer;background:var(--fill)}
+.camlist .item img{width:92px;height:69px;object-fit:cover;border-radius:12px;flex:none;background:var(--fill)}.camlist .item+.item::before{left:122px}
 #big img{max-width:100%;max-height:68vh;display:block;margin:16px auto;border-radius:12px}
 .day{font-size:13px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin:20px 16px 8px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}

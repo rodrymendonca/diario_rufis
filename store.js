@@ -13,8 +13,10 @@ const store=(()=>{
   for(let from=0;;from+=1000){
    const page=ok(await sb.from("log").select("id,type,ts,by,slot,d,note,photos").order("ts",{ascending:false}).order("id").range(from,from+999));
    logs.push(...page);if(page.length<1000)break}
+  /* a câmara é um extra: se falhar, o resto da app continua a funcionar */
+  const c=await sb.from("camara").select("id,ts,acao,dur,certo,foto").gte("ts",Date.now()-30*864e5).order("ts",{ascending:false}).limit(1000);
   const config=ok(await sb.from("config").select("data").eq("id","main").maybeSingle());
-  return{logs,cfg:config&&config.data,names:Object.fromEntries(members.map(m=>[m.user_id,m.name]))}
+  return{logs,cam:c.error?null:c.data,cfg:config&&config.data,names:Object.fromEntries(members.map(m=>[m.user_id,m.name]))}
  }
  /* um carregamento de cada vez; pedidos feitos entretanto repetem-no no fim */
  function refresh(){
@@ -41,7 +43,7 @@ const store=(()=>{
   watch(data,error){
    onData=data;onError=error;
    sb.auth.onAuthStateChange(e=>{if(e==="SIGNED_OUT")location.reload()});
-   sb.channel("diario").on("postgres_changes",{event:"*",schema:"public",table:"log"},refresh).on("postgres_changes",{event:"*",schema:"public",table:"config"},refresh).subscribe();
+   sb.channel("diario").on("postgres_changes",{event:"*",schema:"public",table:"log"},refresh).on("postgres_changes",{event:"*",schema:"public",table:"config"},refresh).on("postgres_changes",{event:"*",schema:"public",table:"camara"},refresh).subscribe();
    document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh()});
    addEventListener("online",refresh);addEventListener("offline",()=>onError({}));
    setInterval(()=>{if(!document.hidden)refresh()},30000);
@@ -52,6 +54,8 @@ const store=(()=>{
   create:(id,body)=>after(sb.from("log").insert(row(id,body))),
   save:(id,body)=>after(sb.from("log").upsert(row(id,body))),
   remove:id=>after(sb.from("log").delete().eq("id",id)),
+  /* primeiro o registo, depois a imagem: assim nunca fica um registo sem imagem */
+  async removeCam(r){ok(await sb.from("camara").delete().eq("id",r.id));await sb.storage.from("fotos").remove([r.foto]);await refresh()},
   saveConfig:data=>after(sb.from("config").upsert({id:"main",data,updated_at:new Date().toISOString()})),
   async upload(blob){const path=crypto.randomUUID()+".jpg";ok(await sb.storage.from("fotos").upload(path,blob,{contentType:"image/jpeg"}));return path},
   photoUrl(path){
