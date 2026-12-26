@@ -1,6 +1,6 @@
 "use strict";
 /* Separador Câmara: o que a câmara da cozinha viu o Rufis fazer. Só mostra; quem escreve é o programa no Mac.
-   Aparece também no Hoje e no Histórico, mas os dados ficam à parte dos registos feitos à mão e não entram no relatório para o vet. */
+   Aparece também no Hoje e no Histórico, e numa secção própria do relatório para o vet; os dados ficam à parte dos registos feitos à mão. */
 const CAM={bebeu:["Bebeu","water","Vezes que bebeu"],comeu:["Comeu","meal","Vezes que comeu"],caixa:["Foi à caixa","urine","Idas à caixa"]};
 let camDays=2;
 const camDur=s=>!s?"":s<60?`${s} s`:`${Math.floor(s/60)} min${s%60?" "+pad(s%60)+" s":""}`;
@@ -11,6 +11,8 @@ const camEntry=r=>el("div",null,item(CAM[r.acao][1],CAM[r.acao][0],camSub(r)+" �
 /* acrescento às linhas do Hoje: última vez que a câmara viu, e quantas */
 function camHoje(tipo,dia){const l=cam.filter(r=>r.acao===CAM_DE[tipo]&&dkey(r.ts)===dia);
  return l.length?`${CAM[l[0].acao][0]} às ${hm(l[0].ts)}${l[0].certo?"":" (provável)"}${l.length>1?` · ${l.length} vezes`:""} · câmara`:""}
+/* resumo do período no separador Vet */
+const camResumo=from=>{const l=cam.filter(r=>r.ts>=from);return Object.keys(CAM).map(k=>[k,l.filter(r=>r.acao===k).length]).filter(([,n])=>n).map(([k,n])=>`${CAM[k][0].toLowerCase()}: ${n}${k==="caixa"?" (provável)":""}`).join(" · ")||"sem registos"};
 function camPhoto(r){const b=$("big");
  b.replaceChildren(photoImg(r.foto,{alt:CAM[r.acao][0]}),el("p",{class:"small"},`${CAM[r.acao][0]} · ${dmy(r.ts)} ${camSub(r)}`),
   el("div",{class:"actions"},

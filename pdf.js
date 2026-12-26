@@ -30,7 +30,7 @@ const buildReport=(()=>{
  const urineTxt=d=>[d.level,d.count!=null?d.count+" torrões":"",d.size].filter(Boolean).join(", ");
  const valueTxt=r=>r.type==="meal"?r.d.appetite:r.type==="mood"?r.d.mood:r.type==="water"?waterTxt(r.d):urineTxt(r.d);
 
- return function({jsPDF,logs,cfg,names={},from,now=Date.now(),photo}){
+ return function({jsPDF,logs,cam=[],cfg,names={},from,now=Date.now(),photo}){
   const doc=new jsPDF({unit:"mm",format:"a4",compress:true});
   let y=TOP;
   const color=c=>doc.setTextColor(...c),stroke=(c,w=.2)=>{doc.setDrawColor(...c);doc.setLineWidth(w)},fill=c=>doc.setFillColor(...c);
@@ -182,6 +182,25 @@ const buildReport=(()=>{
    y=B+9};
   chart("Peso","kg",weights,1,.25);
   chart("Glicemia","mg/dl",glucose,100,25);
+
+  /* ---------- câmara: contagem automática, sempre separada do que foi registado à mão ---------- */
+  const seen=cam.filter(r=>r.ts>=from&&r.ts<=now).sort((a,b)=>a.ts-b.ts);
+  if(seen.length){
+   const CC=[["Data",18],["Bebeu",66],["Comeu",60],["Foi à caixa (provável)",38]],cx=CC.reduce((a,[,w])=>[...a,a[a.length-1]+w],[M]);
+   const head=()=>{fill([30,30,34]);doc.rect(M,y,CW,6,"F");font(8,true,[255,255,255]);CC.forEach(([n],i)=>text(n,cx[i]+1.5,y+4.1));y+=6};
+   title("Visto pela câmara da cozinha",40);
+   font(8,false,MUT);const n=wrap("Contagem automática por um programa que reconhece o gato nas imagens; não foi confirmada uma a uma. Pode falhar visitas ou enganar-se no gato, por isso um dia com poucas ou nenhumas visitas não quer dizer que não comeu nem bebeu. Não mede quantidades. Mostra, no máximo, os últimos 30 dias.",CW);
+   doc.text(n,M,y+1);y+=n.length*3.5+2;head();
+   const cd=new Map();for(const r of seen){const k=dkey(r.ts);if(!cd.has(k))cd.set(k,[]);cd.get(k).push(r)}
+   let j=0;for(const l of cd.values()){
+    const c=a=>{const v=l.filter(r=>r.acao===a);return v.length?`${v.length} ${v.length===1?"vez":"vezes"}: ${v.map(r=>hm(r.ts)).join(", ")}`:"não visto"};
+    const cells=[`${wd(l[0].ts)} ${dmy(l[0].ts)}`,c("bebeu"),c("comeu"),c("caixa")];
+    font(8);const w=cells.map((t,i)=>wrap(t,CC[i][1]-3)),h=Math.max(...w.map(t=>t.length))*3.6+2.4;
+    if(need(h))head();
+    if(j++%2){fill(SOFT);doc.rect(M,y,CW,h,"F")}
+    w.forEach((t,i)=>{font(8,i===0,cells[i]==="não visto"?MUT:INK);doc.text(t,cx[i]+1.5,y+3.9)});
+    y+=h;stroke(LINE,.15);doc.line(M,y,W-M,y)}
+   y+=6}
 
   /* ---------- registo diário ---------- */
   const COLS=[["Data",18],["Manhã",21],["Noite",21],["Apetite",22],["Água",21],["Urina",24],["Humor",22],["Brincadeiras",23],["Peso",10]];
