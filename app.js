@@ -10,7 +10,7 @@ const num=v=>{const n=parseFloat(String(v).replace(",","."));return Number.isFin
 const fmt=n=>String(n).replace(".",",");
 
 const DEF={petName:"",insulin:"Lantus (glargina)",conc:"100",syringe:"U-100",units:2,am:"08:00",pm:"20:00",confirmed:false,vet:"",vetPhone:"",syrup:"",opened:""};
-let cfg={...DEF},logs=[],me=null,names={},cfgReady=false,logsReady=false,histDays=14;
+let cfg={...DEF},logs=[],cam=[],me=null,names={},cfgReady=false,logsReady=false,histDays=14;
 
 const TYPES={inj:"Injeção",meal:"Refeição",mood:"Humor",play:"Brincadeiras",water:"Água",urine:"Urina",weight:"Peso",event:"Ocorrência",glucose:"Glicemia",ketones:"Cetonas",note:"Nota",photo:"Foto"};
 const EV={hypo:"Sinais de hipoglicemia",vomit:"Vómito",diarrhea:"Diarreia",other:"Outra"};
@@ -88,7 +88,7 @@ function renderCare(now){
  const today=dkey(now),todays=t=>logs.filter(r=>r.type===t&&dkey(r.ts)===today);
  const VALUE={meal:d=>d.appetite,mood:d=>d.mood,water:waterTxt,urine:urineTxt};
  /* várias entradas por dia: mostra a última e quantas há; tocar acrescenta outra (corrigir é no Histórico) */
- const multi=(t,label)=>{const l=todays(t);return item(t,label,l.length?`${VALUE[t](l[0].d)} às ${hm(l[0].ts)}${l.length>1?` · ${l.length} registos`:""}`:"Por registar",()=>openForm(t),l.length?"":"off","plus")};
+ const multi=(t,label)=>{const l=todays(t),c=camHoje(t,today);return item(t,label,l.length?`${VALUE[t](l[0].d)} às ${hm(l[0].ts)}${l.length>1?` · ${l.length} registos`:""}${c?" · "+c:""}`:c||"Por registar",()=>openForm(t),l.length||c?"":"off","plus")};
  const plays=todays("play"),played=item("play","Brincadeiras",plays.length?`${PLAY.filter(a=>plays.some(r=>r.d.acts.includes(a))).map(actName).join(", ")}${plays.length>1?` · ${plays.length} registos`:""}`:"Por registar",()=>openForm("play"),plays.length?"":"off","plus");
  const w=logs.find(r=>r.type==="weight"),wOld=w&&now-w.ts>=7*864e5;
  const main=el("div",{class:"list"},multi("meal","Apetite"),multi("mood","Humor"),played,multi("water","Água"),multi("urine","Urina"),
@@ -113,8 +113,12 @@ function render(){
 }
 function renderHist(){
  const min=Date.now()-histDays*864e5,days=new Map();
- for(const r of logs){if(r.ts<min)break;const k=dkey(r.ts);if(!days.has(k))days.set(k,[]);days.get(k).push(r)}
- const out=[];for(const rows of days.values())out.push(el("div",{class:"day"},new Date(rows[0].ts).toLocaleDateString("pt-PT",{weekday:"long",day:"numeric",month:"long"})),el("div",{class:"list"},groupDay(rows).map(entry)));
+ /* o que a câmara viu aparece junto, pela hora, mas continua à parte nos dados */
+ const day=t=>{const k=dkey(t);if(!days.has(k))days.set(k,{ts:t,rows:[],cam:[]});return days.get(k)};
+ for(const r of logs){if(r.ts<min)break;day(r.ts).rows.push(r)}
+ for(const r of cam)if(r.ts>=min&&CAM[r.acao])day(r.ts).cam.push(r);
+ const out=[];for(const g of[...days.entries()].sort((a,b)=>a[0]<b[0]?1:-1).map(x=>x[1]))out.push(el("div",{class:"day"},new Date(g.ts).toLocaleDateString("pt-PT",{weekday:"long",day:"numeric",month:"long"})),
+  el("div",{class:"list"},[...groupDay(g.rows).map(x=>({ts:x.r.ts,n:entry(x)})),...g.cam.map(r=>({ts:r.ts,n:camEntry(r)}))].sort((a,b)=>b.ts-a.ts).map(x=>x.n)));
  $("hist").replaceChildren(...(out.length?out:[el("div",{class:"card small"},"Ainda sem registos.")]));
 }
 
@@ -269,7 +273,7 @@ $("share").addEventListener("click",async()=>{if(!pdfFile)return;
  const u=URL.createObjectURL(pdfFile);el("a",{href:u,download:pdfFile.name}).click();setTimeout(()=>URL.revokeObjectURL(u),60000)});
 renderCfg();render();renderCam([]);setInterval(render,60000);
 
-let started=false,problem="",cam=[];
+let started=false,problem="";
 const semDados=()=>problem||"Os registos ainda estão a carregar.";
 function onData(data){
  problem="";logs=data.logs;if(data.cam&&JSON.stringify(data.cam)!==JSON.stringify(cam)){cam=data.cam;renderCam(cam)}names=data.names;if(data.cfg){cfg={...DEF,...data.cfg}}cfgReady=true;logsReady=true;
