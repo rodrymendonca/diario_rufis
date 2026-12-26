@@ -16,13 +16,16 @@ const camResumo=from=>{const l=cam.filter(r=>r.ts>=from);return Object.keys(CAM)
 function camPhoto(r){const b=$("big");
  const msg=el("div",{class:"banner bad hidden"});
  /* corrigir o que a câmara viu: confirmar, mudar a ação ou apagar */
- const fix=patch=>async()=>{try{await store.updateCam(r.id,patch);b.close()}catch(_){msg.textContent="Não foi possível guardar. Verifique a ligação.";msg.classList.remove("hidden")}};
+ /* nada abre a cor: o botão só muda de cor quando é tocado */
+ const fix=patch=>async e=>{const x=e.currentTarget;x.classList.add("on");msg.classList.add("hidden");
+  try{await Promise.all([store.updateCam(r.id,patch),new Promise(ok=>setTimeout(ok,350))]);b.close()}
+  catch(_){x.classList.remove("on");msg.textContent="Não foi possível guardar. Verifique a ligação.";msg.classList.remove("hidden")}};
  /* o título recebe o foco ao abrir: sem isto o navegador marca o primeiro botão e parece que está escolhido */
  const title=el("h3",{class:"camtitle",tabindex:"-1",autofocus:true},`Registado: ${CAM[r.acao][0]}${r.certo?"":" (provável)"}`);
  b.replaceChildren(title,photoImg(r.foto,{alt:CAM[r.acao][0]}),el("p",{class:"small"},`${dmy(r.ts)} ${[hm(r.ts),camDur(r.dur)].filter(Boolean).join(" · ")}`),
-  r.certo?"":el("button",{class:"pri",style:"width:100%",on:{click:fix({certo:true})}},`Confirmar: ${CAM[r.acao][0].toLowerCase()}`),
+  r.certo?"":el("div",{class:"seg"},el("button",{on:{click:fix({certo:true})}},`Confirmar: ${CAM[r.acao][0].toLowerCase()}`)),
   el("label",null,"Se não foi isso, toque no que foi"),
-  el("div",{class:"seg"},Object.entries(CAM).map(([k,v])=>el("button",{class:k===r.acao?"on":"","aria-pressed":String(k===r.acao),on:{click:k===r.acao?()=>{}:fix({acao:k,certo:true})}},k===r.acao?"✓ "+v[0]:v[0]))),
+  el("div",{class:"seg"},Object.entries(CAM).filter(([k])=>k!==r.acao).map(([k,v])=>el("button",{on:{click:fix({acao:k,certo:true})}},v[0]))),
   msg,
   el("div",{class:"actions"},
    el("button",{class:"bad",on:{click:async e=>{const x=e.currentTarget;if(!x.dataset.sure){x.dataset.sure=1;x.textContent="Confirmar apagar";return}try{await store.removeCam(r);b.close()}catch(_){x.textContent="Não foi possível apagar"}}}},"Não é isto, apagar"),
